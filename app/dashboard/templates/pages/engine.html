@@ -1,0 +1,70 @@
+{% set active = 'engine' %}
+{% extends "base.html" %}
+{% block pagetitle %}موتور معاملاتی{% endblock %}
+{% block content %}
+<div id="emergency-banner-wrap"></div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>کنترل موتور</h2>
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">حالت اجرا</label>
+        <select class="form-select" id="start-mode">
+          <option value="simulation">شبیه‌ساز (بدون اتصال به بازار)</option>
+          <option value="live">واقعی (نیازمند تأیید و بروکر پیکربندی‌شده)</option>
+        </select>
+      </div>
+      <div class="col-md-7 section-actions">
+        <button class="btn btn-success-soft" id="btn-start">شروع ربات</button>
+        <button class="btn btn-outline-secondary" id="btn-stop">توقف عادی</button>
+        <button class="btn btn-danger-soft" id="btn-emergency">توقف اضطراری</button>
+        <button class="btn btn-outline-secondary" id="btn-clear-emergency">رفع توقف اضطراری</button>
+      </div>
+    </div>
+    <div class="small-note mt-3">
+      حالت واقعی فقط با تأیید صریح و پیکربندی کامل بروکر فعال می‌شود. توقف اضطراری، ثبت سفارش جدید را
+      فوراً مسدود و کارگران را متوقف می‌کند؛ تاریخچه محفوظ می‌ماند.
+    </div>
+    <div class="mt-3" id="engine-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>سلامت کارگران</h2>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">وضعیت موتور</div>
+        <div class="kpi-value" id="w-state">-</div></div>
+      <div class="kpi"><div class="kpi-label">تعداد کارگران فعال</div>
+        <div class="kpi-value" id="w-count">-</div></div>
+      <div class="kpi"><div class="kpi-label">اتصال بروکر</div>
+        <div class="kpi-value" id="w-broker">-</div></div>
+      <div class="kpi"><div class="kpi-label">حالت</div>
+        <div class="kpi-value" id="w-mode">-</div></div>
+    </div>
+    <div class="table-wrap mt-3">
+      <table class="ttp-table">
+        <thead><tr><th>نماد</th><th>فاز</th><th>سفارش جاری</th><th>زمان ارسال</th><th>آخرین خطا</th></tr></thead>
+        <tbody id="workers-tbody"><tr><td colspan="5" class="muted">در حال بارگذاری...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="flex-between mb-3">
+    <div>
+      <h2 class="mb-0">سناریوهای آزمون شبیه‌ساز</h2>
+      <div class="card-sub mb-0">۱۱ سناریوی پایان‌به‌پایان: سفارش هم‌زمان، اجرای جزئی، لغو، اصلاح، قطعی شبکه،
+        تایم‌اوت، سفارش تکراری، کمبود موجودی، توقف اضطراری و بازیابی پس از راه‌اندازی مجدد</div>
+    </div>
+    <button class="btn btn-primary" id="btn-run-scenarios">اجرای همه سناریوها</button>
+  </div>
+  <div class="table-wrap">
+    <table class="ttp-table">
+      <thead><tr><th>#</th><th>سناریو</th><th>نتیجه</th><th>جزئیات</th></tr></thead>
+      <tbody id="scenarios-tbody"><tr><td colspan="4" class="muted">هنوز اجرا نشده است</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/engine.js') }}"></script>{% endblock %}

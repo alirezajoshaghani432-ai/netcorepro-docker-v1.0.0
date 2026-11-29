@@ -1,0 +1,40 @@
+{% set active = 'portfolio' %}
+{% extends "base.html" %}
+{% block pagetitle %}سبد سهام{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi kpi-accent"><div class="kpi-label">ارزش بازار سبد</div>
+    <div class="kpi-value" id="pf-market">-</div></div>
+  <div class="kpi"><div class="kpi-label">بهای تمام‌شده</div>
+    <div class="kpi-value" id="pf-cost">-</div></div>
+  <div class="kpi" id="pf-unreal-box"><div class="kpi-label">سود/زیان باز (ناشده)</div>
+    <div class="kpi-value" id="pf-unreal">-</div></div>
+  <div class="kpi" id="pf-real-box"><div class="kpi-label">سود/زیان محقق</div>
+    <div class="kpi-value" id="pf-real">-</div></div>
+  <div class="kpi"><div class="kpi-label">تعداد معاملات</div>
+    <div class="kpi-value" id="pf-trades">-</div>
+    <div class="kpi-sub" id="pf-trades-sub"></div></div>
+</div>
+
+<div class="grid-3-2">
+  <div class="card">
+    <h2>موقعیت‌های باز</h2>
+    <div class="table-wrap">
+      <table class="ttp-table">
+        <thead>
+          <tr><th>نماد</th><th class="num">تعداد</th><th class="num">میانگین خرید</th>
+            <th class="num">قیمت جاری</th><th class="num">ارزش بازار</th>
+            <th class="num">سود/زیان باز</th><th class="num">درصد</th></tr>
+        </thead>
+        <tbody id="positions-tbody"><tr><td colspan="7" class="muted">در حال بارگذاری...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h2>ترکیب سبد</h2>
+    <div class="chart-box"><canvas id="portfolio-chart"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+{% block vendorjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/portfolio.js') }}"></script>{% endblock %}

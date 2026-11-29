@@ -1,0 +1,50 @@
+{% set active = 'pnl' %}
+{% extends "base.html" %}
+{% block pagetitle %}سود و زیان{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi" id="kpi-realized-box"><div class="kpi-label">سود/زیان محقق (FIFO)</div>
+    <div class="kpi-value" id="pnl-realized">-</div></div>
+  <div class="kpi" id="kpi-unrealized-box"><div class="kpi-label">سود/زیان باز (ناشده)</div>
+    <div class="kpi-value" id="pnl-unrealized">-</div></div>
+  <div class="kpi"><div class="kpi-label">مجموع کارمزدها</div>
+    <div class="kpi-value" id="pnl-fees">-</div></div>
+  <div class="kpi"><div class="kpi-label">موقعیت‌های باز</div>
+    <div class="kpi-value" id="pnl-open-count">-</div></div>
+  <div class="kpi"><div class="kpi-label">نمادهای دارای محاسبه</div>
+    <div class="kpi-value" id="pnl-symbol-count">-</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>سود/زیان به تفکیک نماد</h2>
+    <div class="chart-box"><canvas id="pnl-chart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>موقعیت‌های باز (بهای تمام‌شده)</h2>
+    <div class="table-wrap">
+      <table class="ttp-table">
+        <thead><tr><th>نماد</th><th class="num">تعداد باقی‌مانده</th>
+          <th class="num">میانگین قیمت خرید</th><th>سفارش مرجع</th></tr></thead>
+        <tbody id="open-lots-tbody"><tr><td colspan="4" class="muted">موقعیت بازی وجود ندارد</td></tr></tbody>
+      </table>
+    </div>
+    <div class="small-note mt-2">
+      سود باز بر مبنای قیمت لحظه‌ای بروکر در صفحه «سبد سهام» محاسبه می‌شود.
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>سود/زیان محقق‌شده به تفکیک فروش</h2>
+  <div class="table-wrap">
+    <table class="ttp-table">
+      <thead><tr><th># معامله</th><th>نماد</th><th class="num">تعداد</th>
+        <th class="num">قیمت فروش</th><th class="num">سود/زیان</th><th>زمان</th></tr></thead>
+      <tbody id="realized-tbody"><tr><td colspan="6" class="muted">فروشی ثبت نشده است</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block vendorjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/pnl.js') }}"></script>{% endblock %}

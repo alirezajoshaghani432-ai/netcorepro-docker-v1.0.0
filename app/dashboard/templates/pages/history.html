@@ -1,0 +1,20 @@
+{% set active = 'history' %}
+{% extends "base.html" %}
+{% block pagetitle %}تاریخچه معاملات{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>معاملات اجراشده</h2>
+  <div class="card-sub">هر ردیف یک قطعه اجرا (کامل یا جزئی) است که از وضعیت بروکر ثبت شده است</div>
+  <div class="table-wrap">
+    <table class="ttp-table">
+      <thead>
+        <tr><th>#</th><th>سفارش</th><th>نماد</th><th>سمت</th>
+          <th class="num">قیمت</th><th class="num">تعداد</th>
+          <th class="num">ارزش (ریال)</th><th>زمان اجرا</th></tr>
+      </thead>
+      <tbody id="trades-tbody"><tr><td colspan="8" class="muted">در حال بارگذاری...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/history.js') }}"></script>{% endblock %}

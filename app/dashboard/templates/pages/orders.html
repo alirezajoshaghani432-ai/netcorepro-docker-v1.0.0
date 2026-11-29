@@ -1,0 +1,70 @@
+{% set active = 'orders' %}
+{% extends "base.html" %}
+{% block pagetitle %}مدیریت سفارش‌ها{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h2>ثبت سفارش دستی</h2>
+    <div class="card-sub">سفارش دستی مشمول پیش‌بینی سرمایه و کنترل سفارش تکراری است</div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">نماد</label>
+        <select class="form-select" id="manual-symbol"></select></div>
+      <div class="col-md-6"><label class="form-label">سمت</label>
+        <select class="form-select" id="manual-side">
+          <option value="buy">خرید</option>
+          <option value="sell">فروش</option>
+        </select></div>
+      <div class="col-md-6"><label class="form-label">قیمت (ریال)</label>
+        <input class="form-control" id="manual-price" type="number" min="1"></div>
+      <div class="col-md-6"><label class="form-label">تعداد</label>
+        <input class="form-control" id="manual-qty" type="number" min="1"></div>
+    </div>
+    <div class="section-actions mt-3">
+      <button class="btn btn-primary" id="btn-manual-submit">ثبت سفارش</button>
+      <span class="small-note">پس از ارسال، وضعیت به‌صورت زنده به‌روزرسانی می‌شود</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>مفاهیم وضعیت سفارش</h2>
+    <div class="small-note mb-2">چرخه حیات کامل سفارش در این سامانه:</div>
+    <div id="status-legend" class="d-flex flex-wrap gap-2"></div>
+    <div class="alert-box warn mt-3">
+      تا زمانی که یک سفارش باز برای نماد وجود دارد، ثبت سفارش تکراری از همان سمت مسدود می‌شود.
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="flex-between mb-3">
+    <h2 class="mb-0">سفارش‌ها</h2>
+    <div class="section-actions">
+      <select class="form-select form-select-sm" id="filter-status">
+        <option value="">همه وضعیت‌ها</option>
+        <option value="pending">در انتظار</option>
+        <option value="submitted">ارسال‌شده</option>
+        <option value="partial">اجرای جزئی</option>
+        <option value="filled">اجرای کامل</option>
+        <option value="cancelled">لغو‌شده</option>
+        <option value="rejected">رد‌شده</option>
+        <option value="failed">ناموفق</option>
+      </select>
+      <select class="form-select form-select-sm" id="filter-symbol">
+        <option value="">همه نمادها</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="ttp-table">
+      <thead>
+        <tr>
+          <th>#</th><th>نماد</th><th>سمت</th><th class="num">قیمت</th><th class="num">تعداد</th>
+          <th class="num">اجراشده</th><th class="num">میانگین اجرا</th><th>وضعیت</th>
+          <th class="num">پاسخ API</th><th>زمان</th><th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody"><tr><td colspan="11" class="muted">در حال بارگذاری...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/orders.js') }}"></script>{% endblock %}

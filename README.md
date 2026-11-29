@@ -1,281 +1,257 @@
-# رادیس — فروشگاه B2B تجهیزات شبکه
+# Tehran Stock Exchange Automated Trading Bot
 
-## مرور پروژه
+A production-oriented, modular automated trading application for the Tehran
+Stock Exchange (TSE) with a professional Persian (RTL) web dashboard,
+multi-symbol order execution, capital & risk management, broker integration
+framework, a full simulation environment, and an automated test suite.
 
-- **نام**: رادیس
-- **هدف**: فروشگاه آنلاین B2B تخصصی تجهیزات شبکه (سوییچ، روتر، فایروال، اکسس‌پوینت)
-- **استک**: Hono + Node.js 20 + MySQL/MariaDB (SSR کامل، بدون React/Next)
-- **ویژگی کلیدی**: **کاملاً مستقل از اینترنت بین‌المللی** — تمام asset ها داخل پروژه
-- **تم بصری**: بازطراحی‌شده مطابق ویدیو مرجع — **تم روشن یکدست** (بنفش `#5b3fd6` + قرمز/صورتی `#ef2d56` روی پس‌زمینه `#f4f5fb`)، کاملاً ریسپانسیو با رفتار وب‌اپلیکیشن روی موبایل (هدر موبایل، drawer، bottom-nav)
+> **Integration status (Nov 2026)**
+> The Mofid adapter implements the **complete EasyTrader MTS protocol**
+> (the same API Mofid's online-trading web app uses) and is fully tested:
+> 32 protocol tests against a faithful fake MTS server + read-only live
+> probes against Mofid's real servers (clock sync, live quotes, 5-level
+> order book for فولاد/فملی/شپنا). Real order placement needs the Bearer
+> JWT of **your own** EasyTrader session - see `docs/MOFID_INTEGRATION.md`.
+> The default remains the fully functional `simulator`; real trading
+> activates only via explicit `BROKER_PROVIDER=mofid` + token.
 
-## ویژگی‌های پیاده‌سازی شده
+---
 
-### Frontend
-- ✅ صفحه اصلی با محصولات منتخب، دسته‌بندی‌ها و ویژگی‌ها (همه از DB)
-- ✅ **اسلایدر هیرو، بنرهای کناری و بنرهای میانی صفحه اصلی کاملاً از داشبورد قابل ویرایش‌اند** 🆕 (متن، عکس، دکمه و لینک — همه از جدول `site_blocks`)
-- ✅ لیست و جزئیات محصولات با فیلتر و جستجو
-- ✅ سبد خرید و فرایند سفارش
-- ✅ ورود/ثبت‌نام با JWT
-- ✅ پنل کاربری (سفارش‌ها، تیکت‌ها، پروفایل)
-- ✅ بلاگ (لیست + جزئیات مقاله)
-- ✅ صفحات درباره‌ما / تماس / حریم خصوصی / شرایط استفاده (همه محتوا از DB)
-- ✅ RTL کامل با فونت Vazirmatn، **تم روشن یکدست در همه صفحات** (دیزاین‌سیستم `nc-*`)
-- ✅ ریسپانسیو کامل موبایل: اسلایدر هیرو + تایمر شمارش معکوس، اسکرولر افقی محصولات، bottom-nav چسبان، drawer منو
+## 1. Feature Overview
 
-### Backend
-- ✅ API های REST: `/api/auth`, `/api/products`, `/api/orders`, `/api/blog`, `/api/tickets`, `/api/content`
-- ✅ JWT auth + bcrypt password hashing
-- ✅ Rate limiting روی `/api/auth/*`
-- ✅ secure headers، CORS، compression، etag
-- ✅ Health check در `/api/health`
-- ✅ sitemap.xml و robots.txt داینامیک
+| Area | Capabilities |
+|---|---|
+| **Architecture** | Python 3.12+, modular `app/` package, asyncio engine + threaded Flask dashboard, **SQLAlchemy 2.x ORM**, SQLite (WAL) by default and **PostgreSQL for production** (via `DATABASE_URL`), **Alembic migrations**, Windows/Linux/Docker |
+| **Multi-stock** | Unlimited symbols, each with independent price, quantity, allocation, execution time, strategy, modification budget, price band, priority, enable/disable |
+| **Execution engine** | Per-symbol independent workers, precise submission timing, status monitoring, partial fills, duplicate prevention, modify/cancel, retry with backoff, emergency stop, restart recovery (simulation auto-resumes; live requires re-confirmation) |
+| **Capital management** | Buying-power pre-flight checks (never overspends), per-stock reservation, commissions, global investment ceiling, max-loss restriction, daily order cap |
+| **Broker layer** | `BrokerAdapter` ABC, `GenericBrokerAdapter` (config-driven for any documented API), Mofid adapter (official-API shape), full simulator, async token-bucket rate limiter |
+| **Strategies** | Per-symbol strategy framework: scheduled, manual, price-condition, volume-condition, time-window |
+| **Dashboard** | Persian RTL UI (Vazirmatn, offline assets), **14 pages with sidebar navigation**, dark/light themes, Jalali (Shamsi) dates, Persian number formatting, **Flask-SocketIO realtime updates** with polling fallback, notification center, responsive layout, RBAC |
+| **Security** | Fernet-encrypted credentials, PBKDF2 password hashing, HttpOnly session cookies, **CSRF double-submit protection**, role-based access (admin/operator/viewer), audit trail, user management, database backups |
+| **Network** | Public-IP verification vs. configured static IP, DNS/internet/broker diagnostics, latency chart, watchdog with auto-reconnect |
+| **Reporting** | Daily/weekly/monthly reports, per-symbol performance, realized P&L (FIFO lot matching) & fees, orders/trades/audit exports, CSV + Excel (RTL styled) |
+| **Simulation** | 11 automated end-to-end scenarios (3 simultaneous orders, partial fills, cancellation, modification, disconnection, timeout, duplicates, insufficient balance, emergency stop, restart recovery) |
+| **Tests & CI** | pytest suite (unit / integration / scenarios) + **GitHub Actions workflow**: pytest on Linux & Windows, alembic upgrade/downgrade check, docker build |
 
-### پنل ادمین (`/admin/*`)
-- ✅ داشبورد با badges زنده
-- ✅ CRUD کامل محصولات، دسته‌بندی‌ها، برندها (شامل **ویرایش** دسته و برند)
-- ✅ **آپلود و مدیریت تصاویر** 🆕 — همه فرم‌ها (محصول، مقاله، دسته، برند) دارای ویجت آپلود تصویر با پیش‌نمایش زنده هستند؛ تصاویر در `public/static/uploads/` ذخیره می‌شوند
-- ✅ کتابخانه رسانه (`GET /api/admin/uploads`) — فهرست همه تصاویر آپلودشده
-- ✅ مدیریت سفارش‌ها، تیکت‌ها، دیدگاه‌ها، پست‌ها، کاربران
-- ✅ **مدیریت محتوای سایت** (`/admin/site-content`): CRUD برای بلوک‌ها و صفحات
-- ✅ **دکمه‌های ساخت سریع** 🆕 در «مدیریت محتوا» برای ساخت اسلاید اسلایدر / بنر کناری / بنر میانی با `page`/`section` ازپیش‌پرشده
-- ✅ **هر ۲۳ محصول دارای تصویر یکتای اختصاصی** 🆕 (بدون تکرار)
-- ✅ **همه بخش‌های صفحه اصلی دارای عکس واقعی هستند** 🆕 — ۳ اسلاید هیرو (هرکدام عکس متمایز)، ۲ بنر کناری، ۲ بنر میانی، و ۹ کارت دسته‌بندی (هر دسته به‌جای آیکون، عکس مرتبط نمایش می‌دهد). عکس‌ها رایگان و با لایسنس Creative Commons از اینترنت دانلود و در `public/static/images/` ذخیره شده‌اند
-- ✅ گزارش فعالیت، گزارش فروش، تنظیمات سایت، پروفایل
-- ✅ **همه تغییرات داشبورد بلافاصله روی سایت اعمال می‌شوند** (تأییدشده با ۲۱ تست end-to-end)
+---
 
-### آفلاین بودن کامل
-- ✅ Tailwind CSS از پیش build شده (`public/static/css/tailwind.min.css`)
-- ✅ فونت Vazirmatn (9 وزن) به‌صورت woff2 لوکال
-- ✅ FontAwesome 6.4 (CSS + webfonts) لوکال
-- ✅ Axios و Chart.js به‌صورت UMD لوکال
-- ✅ وابستگی native (`better-sqlite3`) به‌همراه باینری در `local_packages/`
+## 2. Project Structure
 
-## آدرس‌های اصلی
-
-### صفحات عمومی
-| مسیر | توضیح |
-|------|-------|
-| `/` | صفحه اصلی |
-| `/products?category=&search=` | لیست محصولات |
-| `/product/:slug` | جزئیات محصول |
-| `/categories` | لیست دسته‌بندی‌ها |
-| `/blog`، `/blog/:slug` | بلاگ |
-| `/cart`، `/checkout` | سبد خرید و پرداخت |
-| `/account` | پنل کاربری |
-| `/login`، `/register` | احراز هویت |
-| `/about`، `/contact` | درباره ما / تماس |
-| `/privacy`، `/terms` | حریم خصوصی / شرایط |
-
-### پنل ادمین
-| مسیر | توضیح |
-|------|-------|
-| `/admin/login` | ورود ادمین |
-| `/admin` | داشبورد |
-| `/admin/products` `/admin/categories` `/admin/brands` | فروشگاه |
-| `/admin/orders` `/admin/tickets` `/admin/messages` | پشتیبانی |
-| `/admin/posts` `/admin/comments` | محتوا |
-| **`/admin/site-content`** | **🆕 مدیریت محتوای صفحات + ساخت سریع اسلایدر/بنرها** |
-| `/admin/customers` `/admin/users` | کاربران |
-| `/admin/newsletter` `/admin/activity-logs` `/admin/reports` | سایر |
-| **`/admin/sms`** | **🆕 پنل پیامک — پترن‌نویسی رویدادها + گزارش ارسال‌ها** |
-| **`/admin/backup`** | **🆕 پشتیبان‌گیری کامل (DB + عکس‌ها) — ساخت/دانلود/حذف** |
-| `/admin/settings` `/admin/profile` | تنظیمات |
-
-### API
-- `GET /api/health`
-- `POST /api/auth/login` `/register`
-- `GET /api/products?page=&limit=&category=&search=` — لیست عمومی (فقط محصولات فعال)
-- `GET /api/products/featured` — محصولات منتخب (صفحه اصلی)
-- `GET /api/products/categories` `/api/products/brands` — دسته/برند عمومی
-- `GET /api/products/:slug` — جزئیات محصول
-- `POST/PUT/DELETE /api/products[/:id]` — CRUD محصول (ادمین)
-- `GET /api/blog/posts` `/api/blog/posts/:slug` — بلاگ عمومی (فقط منتشرشده)
-- `GET/POST/PUT/DELETE /api/blog/admin/posts[/:id]` — CRUD مقاله (ادمین)
-- `GET/POST/PUT/DELETE /api/admin/categories[/:id]` — CRUD دسته (با فیلد image) 🆕
-- `GET/POST/PUT/DELETE /api/admin/brands[/:id]` — CRUD برند (با فیلد logo) 🆕
-- **`POST /api/admin/upload`** 🆕 — آپلود تصویر (multipart `file` یا base64 `data`)؛ خروجی `{url}`
-- **`GET /api/admin/uploads`** 🆕 — کتابخانه رسانه (فهرست تصاویر آپلودشده)
-- `GET /api/content/blocks?page=&section=` — بلوک‌های محتوا (عمومی)
-- `GET /api/content/pages?page=&section=` — صفحات محتوا (عمومی)
-- `GET/POST/PUT/DELETE /api/content/admin/blocks[/:id]` — CRUD (نیاز به JWT ادمین)
-- `GET/POST/PUT/DELETE /api/content/admin/pages[/:id]` — CRUD ادمین
-
-## معماری داده
-
-- **پیش‌فرض**: MySQL/MariaDB (تنظیم با متغیرهای `MYSQL_*` در `.env`)
-- **گزینه جایگزین**: SQLite فایلی در `data/netcorepro.db` با `DB_TYPE=sqlite` (نسخه قدیمی/توسعه محلی)
-- **مهاجرت داده**: اسکریپت `scripts/migrate-sqlite-to-mysql.mjs` داده SQLite را بدون تغییر به MySQL منتقل می‌کند
-
-### جداول کلیدی
-- `users`, `products`, `categories`, `brands`, `orders`, `order_items`
-- `posts`, `comments`, `tickets`, `ticket_messages`
-- `messages`, `newsletter_subscribers`, `settings`, `activity_logs`
-- **`site_blocks`** — 🆕 بلوک‌های CRUD-able صفحات. ستون `image` برای عکس اسلایدر/بنرها. بخش‌های ویرایش‌پذیر صفحه اصلی:
-  - `page='home', section='hero'` — اسلایدر اصلی (`icon`=متن دکمه، `image`=عکس، `description`=زیرعنوان، `href`=لینک)
-  - `page='home', section='side_banner'` — بنرهای کناری (`icon`=کلاس FontAwesome مثل `fa-ethernet`)
-  - `page='home', section='mid_banner'` — بنرهای میانی (`icon`=متن دکمه)
-- **`site_pages`** — 🆕 محتوای صفحات استاتیک
-
-## تست و کیفیت (آخرین اجرا — باگ‌گیری چنددوره‌ای کامل، دور ۸)
-
-**۱۷ مجموعه تست خودکار** در پروژه موجود است (`scripts/`) — مجموعاً **۶۳۲ تست، ۰ شکست**. با یک دستور قابل اجرا:
-
-```bash
-node scripts/run_all.mjs      # همه ۲۰ مجموعه را پشت‌سرهم اجرا می‌کند (با فاصله ضدّ rate-limit)
+```
+tehran_trading_bot/
+├── main.py                    # entry point (engine loop + dashboard thread)
+├── app/
+│   ├── routes/                # dashboard page views + api/ blueprints (auth, stocks,
+│   │                          #   bot, orders, broker_network, reports, settings)
+│   ├── models/                # SQLAlchemy 2.x ORM models (single schema source)
+│   ├── services/              # app factory (Flask-SocketIO), event bus, CSRF
+│   ├── dashboard/             # templates/ + static/ (offline Bootstrap RTL,
+│   │                          #   Vazirmatn, Chart.js, socket.io client)
+│   ├── broker/                # base ABC, generic.py, mofid.py, simulator.py, rate_limiter
+│   ├── engine/                # engine.py, order_manager.py, models.py (order lifecycle)
+│   ├── strategies/            # scheduled / manual / price / volume / time conditions
+│   ├── capital/               # allocation, commissions, pre-flight guards
+│   ├── portfolio/             # positions, valuation, P&L analytics
+│   ├── network/               # IP/latency/diagnostics + watchdog
+│   ├── security/              # crypto vault, auth/RBAC/sessions, audit
+│   ├── database/              # SQLAlchemy facade (SQLite WAL / PostgreSQL)
+│   ├── reporting/             # period & FIFO P&L reports, CSV/Excel export
+│   └── simulator/scenarios.py # 11 end-to-end simulation scenarios
+├── tests/                     # unit/ + integration/ + scenarios/
+├── config/settings.py         # env-driven configuration, logging setup
+├── migrations/                # Alembic migrations (0001 schema, 0002 strategy)
+├── scripts/                   # install/run/init_db/backup/recover (Windows & Linux)
+├── docker/                    # gunicorn config + container notes
+├── .github/workflows/ci.yml   # pytest + migrations + docker build
+├── Dockerfile / docker-compose.yml
+├── alembic.ini / pytest.ini / requirements.txt / .env.example
+├── README.md / INSTALL.md (Persian) / LICENSE / docs/
+└── logs/, backups/, data/     # runtime artifacts (auto-created)
 ```
 
-> 🆕 در دور ۱۱، ۱ باگ امنیتی واقعی (با دو نقطهٔ نشت) کشف و رفع شد: (۲۸) تزریق تنظیمات ادمین بدون escape در HTML — لینک تلگرام در تاپ‌بار (روی همهٔ صفحات) و اطلاعات تماس (تلفن/موبایل/ایمیل/آدرس) در صفحهٔ «تماس با ما»؛ مقداری مثل `"><img src=x onerror=..>` از صفت/متن می‌شکست و به‌عنوان **XSS ذخیره‌شده** اجرا می‌شد. مجموعهٔ جدید `test_roundtrip10` (۱۱ تست) اضافه شد.
-> 🆕 در دور ۱۰، ۱ باگ امنیتی واقعی کشف و رفع شد: (۲۷) دور زدن پاک‌سازی HTML (`sanitizeHtml`) با جداکنندهٔ اسلش — الگوی `<img/src=x/onerror=alert()>` که مرورگر آن را مثل صفت‌های جداشده با فاصله تفسیر می‌کند، از فیلترِ رویدادگرِ متکی به فاصله عبور می‌کرد و به‌عنوان **XSS ذخیره‌شده** در محتوای مقاله/توضیحات محصول اجرا می‌شد. مجموعهٔ جدید `test_roundtrip9` (۲۳ تست) اضافه شد.
-> 🆕 در دور ۹، ۲ باگ واقعی کشف و رفع شد: (۲۵) ثبت خبرنامه بدون نرمال‌سازی ایمیل (تفاوت حروف بزرگ/کوچک و فاصله باعث ایجاد ردیف مشترک تکراری می‌شد) و (۲۶) نبود escape برای کاراکترهای wildcard در جستجوی محصول/مقاله (`%` و `_` به‌جای متنِ عادی مثل wildcard رفتار می‌کردند). مجموعهٔ جدید `test_roundtrip8` (۲۴ تست) اضافه شد.
-> 🆕 در دور ۸، ۲ باگ واقعی کشف و رفع شد: (۲۳) فروش بیش از موجودی با تکرار همان محصول در سبد (موجودی منفی) و (۲۴) کرش ۵۰۰ هنگام ویرایش محصول/مقاله با نامک (slug) یا SKU تکراری. `test_roundtrip7` به ۱۹ تست گسترش یافت.
-> 🆕 در دور ۷، مجموعهٔ جدید `test_roundtrip7` اضافه شد و ۲ باگ واقعی کشف و رفع شد: کرش ۵۰۰ حذف کاربرِ نویسندهٔ مقاله/پاسخ‌دهندهٔ تیکت (FK بدون null-کردن) و تزریق نام کاربر بدون escape در هدر سایت/ادمین (دفاع عمقی XSS) — جدول پایین.
-> 🆕 در دور ۵، ۲ مجموعهٔ جدید اضافه شد: `test_roundtrip5` (۳۰) و `test_special_flows` (۳۳). همچنین ۴ باگ واقعی کشف و رفع شد: DOM-XSS پنل ادمین، کرش `statusLabel`، دفاع CSRF/آپلود SVG، و نبود endpoint لغو اشتراک خبرنامه (جدول پایین).
+---
 
-| اسکریپت | پوشش | نتیجه |
-|---------|------|-------|
-| `test_admin_api.mjs` | همه CRUD ادمین: auth، داشبورد، محصولات، دسته، برند، مقاله، آپلود، سفارش، تیکت، دیدگاه، پیام، خبرنامه، کاربر، تنظیمات | **۴۱/۴۱ ✅** |
-| `test_dashboard_to_site.mjs` | اتصال داشبورد→سایت: ساخت/ویرایش محصول/دسته/برند/مقاله + اسلایدر هیرو/بنر + قوانین مخفی‌سازی پیش‌نویس | **۳۶/۳۶ ✅** |
-| `test_pages.mjs` | کد وضعیت همه صفحات سایت/ادمین + sitemap/robots + ۴۰۴ + سالم‌سازی ورودی pagination + **۸ تست XSS ذخیره‌شده** 🆕 | **۵۱/۵۱ ✅** |
-| `test_images.mjs` | سالم‌بودن همه تصاویر DB + یکتایی عکس محصول + ۱۶ عکس صفحه اصلی | **۶۵/۶۵ ✅** |
-| `test_ui_health.mjs` | سلامت CSS/UI: تعریف همه کلاس‌های `nc-*`، نشت نکردن template literal، **رفع‌شدن همه onclick (سایت + ادمین)**، گارد `ncpReady`، **گاردهای DOM-XSS** 🆕 | **۶۰/۶۰ ✅** |
-| `test_links.mjs` 🆕 | یکپارچگی لینک‌های داخلی: crawl همه صفحات و بررسی ۰ لینک شکسته (محصولات/بلاگ/دسته/استاتیک) | **۶۲/۶۲ ✅** |
-| `test_forms.mjs` 🆕 | اعتبارسنجی همه فرم‌ها (ثبت‌نام/ورود/تماس/خبرنامه/تیکت/دیدگاه) با ورودی معتبر + نامعتبر | **۲۷/۲۷ ✅** |
-| `test_order_flow.mjs` 🆕 | E2E ثبت سفارش: کسر موجودی، محاسبه مبلغ، صفحه تأیید + ۶ حالت مرزی ردشده | **۱۲/۱۲ ✅** |
-| `test_security.mjs` 🆕 | امنیت: رد no-token/توکن‌مشتری/JWT دستکاری‌شده روی همه مسیرهای ادمین، عدم ارتقای دسترسی، مقاومت SQLi | **۲۸/۲۸ ✅** |
-| `test_access_control.mjs` 🆕 | IDOR: مشتری نمی‌تواند سفارش/تیکت مشتری دیگر را ببیند + مقاومت در برابر JSON خراب (4xx نه 500) | **۱۶/۱۶ ✅** |
-| `test_dashboard_roundtrip.mjs` 🆕 | اتصال داشبورد↔سایت برای هر بخش: هیرو/بنر کناری/بنر میانی + ویرایش/غیرفعال‌سازی + صفحهٔ استاتیک + دسته/برند/محصول/مقاله/تنظیمات (با retry برای ۴۲۹) | **۲۹/۲۹ ✅** |
-| `test_edge_cases.mjs` 🆕 | ۷۰ ورودی خصمانه/خراب (JSON بد، pagination منفی/عظیم، payload های SQLi، IDهای بد، فیلد گمشده) — تضمین «هرگز ۵۰۰ نده» | **۷۰/۷۰ ✅** |
-| `test_xss.mjs` | رگرسیون XSS: نام محصول در اسکریپت inline + تگ `<title>` + order-success + **۱۱ تست رگرسیون DOM-XSS ادمین** (escAdmin/attrJson/statusLabel) 🆕 | **۲۰/۲۰ ✅** |
-| `test_security.mjs` | امنیت + **بخش CSRF** (کوکی فقط روی GET، Bearer برای نوشتن) + **آپلود فایل** (رد SVG/text/oversized) 🆕 | **۳۶/۳۶ ✅** |
-| `test_roundtrip5.mjs` 🆕 | round-trip داشبورد↔سایت دور ۵: آپلود عکس E2E، خبرنامه، لاگ فعالیت صفحه‌بندی‌شده، ویرایش پروفایل، گزارش‌ها + جستجوی فارسی با کاراکترهای خاص | **۳۰/۳۰ ✅** |
-| `test_special_flows.mjs` 🆕 | جریان‌های خاص: **مدیریت کامنت E2E** (ثبت→در انتظار→تایید/رد→نمایش/مخفی)، **لغو اشتراک خبرنامه** (subscribe/unsubscribe/re-subscribe)، جستجوی فارسی با کاراکترهای خاص | **۳۳/۳۳ ✅** |
-| `test_roundtrip6.mjs` 🆕 | round-trip دور ۶: تنظیمات، چرخهٔ موجودی سفارش، حذف امن محصول/دسته/برند/کاربر | **۲۵/۲۵ ✅** |
-| `test_roundtrip7.mjs` 🆕 | دور ۷+۸: حذف کاربرِ نویسندهٔ مقاله/پاسخ‌دهندهٔ تیکت بدون کرش ۵۰۰ + مسدودسازی کاربر دارای سفارش + **جلوگیری از فروش بیش از موجودی با خط تکراری** + **رد ۴۰۰ (نه ۵۰۰) برای slug/SKU تکراری در ویرایش محصول/مقاله** | **۱۹/۱۹ ✅** |
-| `test_roundtrip8.mjs` 🆕 | دور ۹: **نرمال‌سازی ایمیل خبرنامه** (variantهای حروف بزرگ/کوچک/فاصله → یک ردیف؛ لغو اشتراک با هر حالتی مطابقت می‌کند) + **escape کاراکترهای wildcard در جستجو** (`%`/`_` به‌جای wildcard مثل متن رفتار می‌کنند؛ جستجوی عادی + ورودی‌های خصمانه بدون ۵۰۰) | **۲۴/۲۴ ✅** |
-| `test_roundtrip9.mjs` 🆕 | دور ۱۰: **دفاع در برابر XSS ذخیره‌شده در `sanitizeHtml`** — رد رویدادگرهای جداشده با اسلش (`<img/src=x/onerror=..>`)، script/svg/iframe و `javascript:` در محتوای واقعیِ رندرشدهٔ مقاله + حفظ قالب‌بندی مجاز (bold/link/list) | **۲۳/۲۳ ✅** |
-| `test_roundtrip10.mjs` 🆕 | دور ۱۱: **تزریق تنظیمات ادمین در HTML** — تزریق payload شکست‌صفت به تلگرام/واتساپ/اینستاگرام/ایمیل/آدرس/تلفن و بررسی نبودِ شکستِ صفت یا رویدادگرِ زنده در ۴ صفحه (اصلی/محصولات/تماس/بلاگ) + حفظ لینک معتبر تلگرام | **۱۱/۱۱ ✅** |
+## 3. Quick Start
 
-علاوه بر این، **تست مرورگری واقعی (Playwright)** روی ۱۰+ صفحه (اصلی، بلاگ + جزئیات مقاله رندرشده با sanitizeHtml، محصولات + جزئیات محصول، دسته‌بندی‌ها، سبد، تماس، ثبت‌نام، ورود ادمین) — **۰ خطای کنسول** در همه.
+### 3.1 Windows (desktop)
 
-### باگ‌های رفع‌شده در دور ۱۱ (جدیدترین)
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۲۸ | 🔴 بحرانی | **XSS ذخیره‌شده از طریق تزریق تنظیمات ادمین در HTML (۲ نقطه)**: (الف) لینک «گفتگو با کارشناسان» در تاپ‌بارِ `layout.js` مقدار `settings.telegram` را بدون `escapeAttr` داخل `href` می‌گذاشت (برخلاف فوتر که escape می‌کرد) — روی **همهٔ صفحات سایت**. (ب) صفحهٔ «تماس با ما» مقادیر `phone/mobile/email/address` را بدون `esc()` داخل متن رندر می‌کرد. مقداری مثل `"><img src=x onerror=..>` از صفت/متن می‌شکست و به‌عنوان XSS ذخیره‌شده اجرا می‌شد (تأیید E2E روی HTML رندرشده) | افزودن `escapeAttr(settings.telegram)` در تاپ‌بار و `esc(...)` برای هر ۴ فیلد تماس؛ اسکن کامل همهٔ `${settings.*}` در ویوها (بقیه یا خروجی JSON بودند یا از قبل escape می‌شدند). تأیید: payload به‌صورت entity بی‌اثر می‌شود و لینک/داده‌های معتبر حفظ می‌شوند |
-
-### باگ‌های رفع‌شده در دور ۱۰
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۲۷ | 🔴 بحرانی | **XSS ذخیره‌شده از طریق دور زدن `sanitizeHtml` با جداکنندهٔ اسلش**: تابع پاک‌سازیِ محتوای غنیِ مقاله/توضیحات محصول، رویدادگرها را فقط وقتی حذف می‌کرد که قبل از `on...=` یک **فاصله** باشد؛ اما مرورگر `<img/src=x/onerror=alert()>` را مثل صفت‌های جداشده با فاصله تفسیر می‌کند، پس `/onerror=` از فیلتر عبور کرده و در صفحهٔ عمومی مقاله **اجرا** می‌شد (تأیید E2E روی HTML رندرشده) | تغییر الگو به `[\s/]on[a-z]+=` (فاصله **یا** اسلش)، اجرای پاس‌های حذف به‌صورت حلقه تا پایدارشدن رشته (ضدّ بازسازیِ تودرتو)، و بی‌اثرسازی `javascript:` با جداکنندهٔ اسلش. تأیید: همهٔ payloadهای دور زدن مسدود شدند و قالب‌بندی مجاز (bold/link/list) دست‌نخورده ماند |
-
-### باگ‌های رفع‌شده در دور ۹
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۲۵ | 🟡 متوسط | **مشترک تکراری خبرنامه به‌دلیل نبود نرمال‌سازی ایمیل**: `email TEXT UNIQUE` در SQLite حساس به حروف بزرگ/کوچک است؛ ثبت `User@Example.com` و `user@example.com` دو ردیفِ مجزا می‌ساخت و لغو اشتراک با حالت متفاوت حروف، ردیف درست را پیدا نمی‌کرد (نقص یکپارچگی داده) | نرمال‌سازی ایمیل با `.trim().toLowerCase()` **پیش از** اعتبارسنجی Zod (`z.string().trim().toLowerCase().pipe(email())`) در هر دو هندلر subscribe/unsubscribe؛ تأیید DB: variantهای حروف/فاصله فقط **یک ردیف** می‌سازند و لغو اشتراک با هر حالتی مطابقت می‌کند |
-| ۲۶ | 🟡 متوسط | **رفتار wildcard در جستجو**: عبارت‌های `LIKE ?` در جستجوی محصول (`name/description/sku`) و مقاله (`title/content`) کاراکترهای `%` و `_` واردشده توسط کاربر را مثل wildcard تفسیر می‌کردند؛ جستجوی یک `%` تنها **همهٔ ردیف‌ها** را برمی‌گرداند (نقص صحّت جستجو — امنیتی نبود چون پارامتری بود) | escape کردن `\ % _` در ورودی و افزودن `ESCAPE '\'` به همهٔ عبارت‌های LIKE در `products.js` و `blog.js`؛ تأیید: جستجوی literal `%`/`_` دیگر همه را برنمی‌گرداند، جستجوی عادی همچنان کار می‌کند، و ورودی‌های خصمانه/فارسی ۵۰۰ نمی‌دهند |
-
-### باگ‌های رفع‌شده در دور ۸
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۲۳ | 🟠 بالا | **فروش بیش از موجودی با خط تکراری در سبد**: اگر همان `product_id` دو بار در آرایهٔ `items` سفارش می‌آمد، اعتبارسنجی موجودی هر خط را جدا و در برابر موجودیِ اولیه چک می‌کرد؛ در نتیجه با ۲ خط هرکدام به‌اندازهٔ کل موجودی، سفارش ثبت و موجودی **منفی** می‌شد (نشت داده) | ادغام مقدار هر محصول (Map) پیش از اعتبارسنجی؛ چک مجموع تجمعی در برابر موجودی؛ ثبت به‌صورت یک خطِ order_item ادغام‌شده. تأیید E2E: تلاش برای فروش بیش از موجودی ۴۰۰ می‌گیرد و موجودی هرگز منفی نمی‌شود |
-| ۲۴ | 🟠 بالا | **کرش ۵۰۰ هنگام ویرایش با slug/SKU تکراری**: `PUT` محصول (`/api/products/:id`) و مقاله (`/api/blog/admin/posts/:id`) فاقد try/catch بودند؛ ست‌کردن نامک یا SKU تکراری `SQLITE_CONSTRAINT_UNIQUE` (۵۰۰) می‌داد (برخلاف POST که گارد داشت) | افزودن try/catch با پیام واضح ۴۰۰ برای تعارض UNIQUE؛ تأیید: ویرایش معتبر همچنان ۲۰۰ می‌دهد |
-
-### باگ‌های رفع‌شده در دور ۷
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۲۱ | 🟡 متوسط | **تزریق نام کاربر بدون escape در هدر (دفاع عمقی XSS)**: `full_name`/`email` کاربرِ واردشده مستقیم داخل `innerHTML` هدر سایت (`site.js`) و ادمین (`admin.js`) تزریق می‌شد. اگرچه فقط داده‌ی خودِ کاربر و در مرورگر خودش رندر می‌شود (self-XSS)، طبق محور (د) هیچ innerHTML بدون escape نباید باقی بماند | افزودن `window.ncpEsc()` / `window.escAdmin()` روی نام کاربر در ۳ نقطهٔ هدر/دراور |
-| ۲۲ | 🟠 بالا | **کرش ۵۰۰ حذف کاربرِ نویسندهٔ مقاله یا پاسخ‌دهندهٔ تیکت**: تراکنش حذف کاربر فقط `activity_logs.user_id` و `comments.user_id` را null می‌کرد اما `posts.author_id` و `ticket_replies.user_id` را نه → `SQLITE_CONSTRAINT_FOREIGNKEY` (۵۰۰) هنگام حذف کاربری که مقاله نوشته یا به تیکتی پاسخ داده بود | افزودن `UPDATE posts SET author_id=NULL` و `UPDATE ticket_replies SET user_id=NULL` داخل همان تراکنش؛ تأیید E2E: حذف ۲۰۰ می‌دهد، مقاله/پاسخ حفظ و ارجاع null می‌شود |
-
-### باگ‌های رفع‌شده در دور ۶
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۱۵ | 🟡 متوسط | **اتصال ناقص داشبورد↔سایت (تنظیمات)**: سایت `site_tagline`، `footer_about` و `og_image` را رندر می‌کرد اما فرم تنظیمات ادمین این سه فیلد را نداشت (مدیر نمی‌توانست ویرایش کند)؛ در مقابل `site_title`/`currency` در فرم بودند ولی هیچ‌جای سایت مصرف نمی‌شدند. همچنین مقدار تنظیمات در فرم بدون escape داخل `value`/`textarea` تزریق می‌شد (XSS ذخیره‌شده) | هم‌راستاسازی `FIELDS` با کلیدهای واقعی سایت (افزودن ۳ فیلد مفقود، حذف ۲ فیلد بی‌مصرف) + `escAdmin()` روی مقادیر + seed کردن `og_image`. تست E2E round-trip: PUT ادمین → DB → بازتاب در `/` |
-| ۱۶ | 🟠 بالا | **عدم بازگردانی موجودی هنگام لغو/حذف سفارش**: ثبت سفارش `stock-=qty` می‌کرد ولی لغو (`cancelled`) یا حذف سفارش هرگز موجودی را برنمی‌گرداند → نشت دائمی موجودی و خرابی یکپارچگی داده | بازگردانی موجودی در تراکنش هنگام ورود به `cancelled` (idempotent)، کسر مجدد هنگام خروج از `cancelled`، و بازگردانی هنگام حذف سفارش فعال + پاک‌سازی `order_items` |
-| ۱۷ | 🟠 بالا | **کرش ۵۰۰ حذف محصول ارجاع‌دار**: حذف محصولی که در سفارشی استفاده شده بود `SQLITE_CONSTRAINT_FOREIGNKEY` (۵۰۰) می‌داد و تاریخچهٔ سفارش را خراب می‌کرد | soft-delete (غیرفعال‌سازی) برای محصول ارجاع‌دار، hard-delete فقط برای محصول بدون سفارش |
-| ۱۸ | 🟠 بالا | **کرش ۵۰۰ حذف دستهٔ دارای محصول** (FK بدون گارد) | چک تعداد محصول/زیرشاخه → خطای واضح ۴۰۰ به‌جای ۵۰۰ |
-| ۱۹ | 🟠 بالا | **کرش ۵۰۰ حذف برند دارای محصول** (FK بدون گارد) | چک تعداد محصول → خطای واضح ۴۰۰ به‌جای ۵۰۰ |
-| ۲۰ | 🟠 بالا | **کرش ۵۰۰ حذف کاربر دارای سفارش/تیکت** (FK بدون گارد) | مسدودسازی (soft-delete) کاربر دارای سفارش/تیکت؛ hard-delete با detach لاگ/دیدگاه برای کاربر تازه؛ گارد حذف حساب خودی |
-
-### باگ‌های رفع‌شده در دور ۵
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۱۱ | 🔴 بحرانی | **DOM-XSS پنل ادمین**: ۷۲ فیلد متنی DB (نام محصول، پیام تماس، دیدگاه، سفارش و…) بدون escape داخل `innerHTML` جدول‌های ادمین رندر می‌شدند — داده‌ای که کاربر/مهاجم کنترل می‌کند می‌توانست در مرورگر ادمین کد اجرا کند | افزودن `window.escAdmin()` در `admin.js` و پوشاندن هر ۷۲ فیلد + `src` تصویر/لوگو؛ تبدیل ۶ هندلر `onclick` از `JSON.stringify` به `attrJson()` (جلوگیری از شکست attribute) |
-| ۱۲ | 🔴 بحرانی | **کرش `statusLabel` تعریف‌نشده**: تابع `statusLabel()` در ~۱۰ نقطه (جدول سفارش/تیکت/دیدگاه/مقاله/کاربر/پیام) فراخوانی می‌شد ولی هرگز تعریف نشده بود → `ReferenceError` و شکست رندر جدول‌ها | افزودن `window.statusLabel()` با برچسب فارسی برای هر ۶ نوع وضعیت |
-| ۱۳ | 🟠 بالا | **CSRF + آپلود SVG**: (الف) توکن کوکی روی درخواست‌های تغییردهنده هم پذیرفته می‌شد (خطر CSRF)؛ (ب) `image/svg+xml` در whitelist آپلود بود (بردار XSS ذخیره‌شده) | (الف) کوکی فقط روی `GET/HEAD/OPTIONS`؛ نوشتن نیازمند `Bearer`؛ (ب) حذف SVG از whitelist + اعتبارسنجی نوع/سایز (۵MB) |
-| ۱۴ | 🟡 متوسط | **نبود لغو اشتراک خبرنامه**: ستون `status` (`active/unsubscribed`) در schema بود ولی هیچ endpoint عمومی برای لغو اشتراک وجود نداشت (نقض جریان خاص خواسته‌شده) | افزودن `POST /api/newsletter/unsubscribe` (idempotent، بدون نشت enumeration) + `subscribe` با `ON CONFLICT DO UPDATE` برای بازگرداندن `active` |
-
-### باگ‌های رفع‌شده در دور قبل‌تر (علاوه بر ۶ باگ دورهای اولیه)
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۷ | 🔴 بحرانی | **XSS ذخیره‌شده**: نام محصول داخل `JSON.stringify` در `<script>` inline صفحهٔ محصول — payload `</script>` می‌توانست از اسکریپت خارج شود | افزودن `safeJson()` که `< > & U+2028/2029` را به یونی‌کد escape می‌کند |
-| ۸ | 🟠 بالا | **XSS/شکست attribute**: `onclick='addCartFromList(JSON.stringify(p))'` با کوتیشن در نام محصول می‌شکست | پوشاندن با `ncpEsc()` سمت کلاینت |
-| ۹ | 🔴 بحرانی | **XSS بازتابی/ذخیره‌شده**: تگ `<title>` و `og:image` در layout سایت+ادمین بدون escape — نام محصول/پارامتر URL می‌توانست `</title>` را ببندد و کد اجرا کند | `escapeHtml()`/`escapeAttr()` روی title و og:image؛ همچنین `safeJson` روی `orderNumber` در صفحهٔ order-success |
-| ۱۰ | 🟡 متوسط | **تصویر تکراری هیرو**: `hero-2-cabling.jpg` و `hero-3-rack.jpg` فایل یکسان بودند (اسلایدهای ۲ و ۳ یکسان دیده می‌شدند) | جایگزینی hero-3 با عکس مجزای رک سرور + افزودن گارد `overflow-x:hidden` |
-
-### باگ‌های رفع‌شده در دورهای قبلی
-| # | شدت | باگ | رفع |
-|---|-----|-----|-----|
-| ۱ | 🔴 بحرانی | رِیس defer: `NCPCart` قبل از تعریف فراخوانی می‌شد → خطای «Cannot read 'get'» در سبد/checkout/حساب | افزودن گارد `window.ncpReady()` در `<head>` و wrap کردن همه init ها |
-| ۲ | 🟠 بالا | صفحه‌بندی به‌جای شماره صفحه، قیمت نشان می‌داد و کلاس active با CSS هم‌خوان نبود | اصلاح به `is-active` + نمایش index صفحه |
-| ۳ | 🟡 متوسط | کلاس‌های CSS تعریف‌نشده (`nc-bottomnav-cart`, `nc-muted`) → دکمه‌های بهم‌ریخته | افزودن استایل‌ها |
-| ۴ | 🟠 بالا | کرش ۵۰۰ روی ۴ API هنگام pagination نامعتبر (NaN/منفی) + نبود سقف DoS | سالم‌سازی ورودی + سقف `limit` |
-| ۵ | 🔴 بحرانی | **XSS ذخیره‌شده**: توضیحات محصول و محتوای بلاگ بدون escape رندر می‌شدند | افزودن `esc()` + `sanitizeHtml()` (whitelist) |
-| ۶ | 🟠 بالا | **DOM-XSS**: داده‌های کاربر (نام محصول، سفارش، تیکت، پروفایل) در innerHTML سمت کلاینت بدون escape | افزودن `window.ncpEsc()` و escape همه نقاط رندر |
-
-> باگ‌های ۱–۶ در چرخه‌های اولیه، ۷–۱۰ در دور بعد، **۱۱–۱۴ در دور ۵**، **۱۵–۲۰ در دور ۶**، **۲۱–۲۲ در دور ۷**، **۲۳–۲۴ در دور ۸**، **۲۵–۲۶ در دور ۹**، **۲۷ در دور ۱۰** و **۲۸ در دور ۱۱** یافت و رفع شدند. دورهای ۱۰ و ۱۱ روی محور امنیت (د) تمرکز داشتند: (۲۷) دور زدن `sanitizeHtml` با جداکنندهٔ اسلش و (۲۸) تزریق تنظیمات ادمین بدون escape در HTML (تاپ‌بار + صفحهٔ تماس) — هر دو **XSS ذخیره‌شدهٔ بحرانی** بودند و با مجموعه‌های جدید `test_roundtrip9` (۲۳) و `test_roundtrip10` (۱۱) پوشش رگرسیون داده شدند. هر تغییر کد با `node --check` + `node scripts/run_all.mjs` (**۶۹۰/۰**، ۲۰ مجموعه) و Playwright (۰ خطای کنسول روی ۱۰+ صفحه) تأیید شد. آخرین به‌روزرسانی: **۱۴۰۵/۰۴/۱۱ (2026-07-02)**.
-
-## دیپلوی روی VPS
-
-برای راهنمای کامل دیپلوی در شرایط فیلترینگ ایران، فایل **`DEPLOY_REPORT.html`** را در مرورگر باز کنید.
-
-### Quick Start محلی
-
-```bash
-npm install
-npm run build:tailwind   # فقط در صورت تغییر CSS
-npm run seed             # مقداردهی اولیه دیتابیس
-npm start                # http://localhost:3000
+```bat
+:: 1. Install Python 3.10+ from python.org (check "Add to PATH")
+:: 2. In the project folder:
+scripts\install.bat      :: creates venv + installs dependencies
+scripts\run.bat          :: starts the bot + dashboard
+:: 3. Open http://127.0.0.1:5000 and log in (see First Run below)
 ```
 
-### Quick Start با Docker
+### 3.2 Linux (server)
 
 ```bash
-cp .env.example .env
-# JWT_SECRET را عوض کنید: openssl rand -hex 64
-# MYSQL_PASSWORD و MYSQL_ROOT_PASSWORD را هم عوض کنید (first-boot روی volume خالی)
-
-docker compose up -d --build
-docker compose logs -f
+cd tehran_trading_bot
+scripts/install.sh          # venv + dependencies
+scripts/run.sh              # start (use systemd service for production)
+# dashboard: http://<server-ip>:5000
 ```
 
-اگر قبلاً خطای `container netcorepro-db is unhealthy` می‌دیدید: این نسخه healthcheck رسمی MariaDB را با `--su-mysql` و `start_period` بلندتر اصلاح کرده است. **`docker compose down -v` نزنید** — volume `dbdata` دادهٔ شماست. فقط:
+See `docs/LINUX_DEPLOYMENT.md` for systemd, reverse proxy and hardening.
+
+### 3.3 First Run
+
+1. `python main.py --init-demo` seeds three demo stocks
+   (فولاد، فملی، شپنا) — optional but recommended.
+2. Open `http://127.0.0.1:5000/login`.
+3. Log in with `ADMIN_USERNAME` / `ADMIN_INITIAL_PASSWORD` from `.env`
+   (default: `admin` / `ChangeMe!123`) — **change the password immediately**
+   (admin → see `AuthService.change_password` via API or create operators).
+4. The dashboard starts in **Simulation mode**. Use the control panel to
+   START/STOP, submit manual orders, or run the 11-scenario test suite.
+
+> The `SECURITY_MASTER_KEY` is auto-generated to `data/master.key` on first
+> run. Back this file up — encrypted broker credentials depend on it.
+
+---
+
+## 4. Configuration (.env)
+
+Copy `.env.example` → `.env` and adjust:
+
+| Key | Purpose |
+|---|---|
+| `BROKER_PROVIDER` | `simulator` (default), `mofid`, or `generic` |
+| `DATABASE_URL` | empty = SQLite; `postgresql+psycopg2://...` = production PostgreSQL |
+| `MOFID_JWT` / `MOFID_JWT_FILE` | EasyTrader session token for the real Mofid adapter (see docs/MOFID_INTEGRATION.md) |
+| `MOFID_API_BASE_URL`, `MOFID_WEB_ORIGIN` | EasyTrader MTS hosts (defaults ship correct; override only on broker notice) |
+| `MOFID_USERNAME`, `MOFID_PASSWORD` | only consumed by the Playwright login helper (`python -m app.broker.mofid_login`) |
+| `MOFID_ALLOW_OUTSIDE_WINDOW` / `MOFID_ENFORCE_MIN_NOTIONAL` | safety rails: 08:45–12:30 Tehran window + 5M Rial minimum (both enforced by default) |
+| `MOFID_MARKET_DATA` | live quotes from the public Bourse View gateway (default on) |
+| `GENERIC_BASE_URL`, `GENERIC_ENDPOINTS_JSON`, `GENERIC_FIELD_MAP_JSON` | generic adapter blocks, strictly from official API docs |
+| `FIXED_PUBLIC_IP` | the static IP whitelisted by your broker (verified by the network monitor) |
+| `MAX_TOTAL_INVESTMENT`, `MAX_LOSS_LIMIT`, `MAX_DAILY_ORDERS` | global risk rails |
+| `COMMISSION_BUY_RATE` / `COMMISSION_SELL_RATE` | default 0.15% |
+| `APP_HOST` | keep `127.0.0.1` locally; use a reverse proxy for remote access |
+
+---
+
+## 5. Going Live (Mofid / Generic)
+
+The Mofid adapter (`app/broker/mofid.py`) implements the **complete EasyTrader
+MTS protocol** — the same API Mofid's own online-trading web app calls
+(order submit/modify/cancel, buying power, today's orders, symbol list,
+market data) plus live public market data from the Bourse View gateway
+(`app/broker/mofid_market.py`). Authentication uses the Bearer JWT of your
+own logged-in EasyTrader session; `python -m app.broker.mofid_login`
+harvests and stores it automatically (full guide: `docs/MOFID_INTEGRATION.md`).
+
+The adapter is fully testable without credentials:
+
+* `pytest tests/unit/test_broker_mofid.py tests/integration/test_mofid_e2e.py`
+  — 32 protocol tests against a faithful fake MTS server (payload shapes,
+  OMS error codes, order window, min notional, fills, WAF/401 handling);
+* `python scripts/test_mofid_live.py` — read-only live probes: clock sync,
+  real quotes for فولاد/فملی/شپنا, 5-level order book, and (with a token)
+  server time, buying power and today's orders. Never places orders.
+
+To trade for real:
+
+1. Harvest the token (`python -m app.broker.mofid_login` or copy the
+   `Authorization` header from DevTools) and set `MOFID_JWT_FILE`.
+2. Set `BROKER_PROVIDER=mofid` in `.env` and restart.
+3. Press **Test Broker Connection** on the dashboard's broker tab — real
+   balance, order-window state and token lifetime are shown.
+4. Start the engine inside the 08:45–12:30 Tehran order window.
+
+Safety rails (window, min notional, submit interval ≥0.32 s, rate limit)
+are enforced client-side; OMS error codes map to clear Persian messages.
+The generic adapter (`app/broker/generic.py`) still drives any officially
+documented REST API through `GENERIC_*` configuration - with no guessed
+URLs. The engine refuses live mode if: confirmation missing, provider is
+still `simulator`, or the max-loss limit is breached. After a restart,
+live mode is never auto-resumed - an admin must explicitly re-confirm.
+
+Regulations: the system respects broker rate limits (token bucket,
+default 2 req/s), never bypasses IP whitelisting, and records every order
+with timestamps and API response times.
+
+---
+
+## 6. Dashboard Guide
+
+| Tab | Content |
+|---|---|
+| **نمای کلی (داشبورد)** | KPIs, capital composition chart, live workers, recent orders |
+| **مدیریت نمادها** | stock CRUD with per-symbol config, strategy, enable/disable |
+| **مدیریت سفارش‌ها** | manual buy/sell, cancel, modify, filters, live status updates |
+| **موتور معاملاتی** | start/stop/emergency controls, worker health, 11-scenario runner |
+| **مدیریت سرمایه** | allocation table, capital ledger, risk parameters |
+| **سبد سهام** | positions, market value, unrealized/realized P&L, composition chart |
+| **اتصال بروکر** | provider info, connection test, balance, live Mofid market table, token status, activation guide |
+| **پایش شبکه** | connectivity, public IP vs fixed IP match, latency chart, diagnostics |
+| **تاریخچه معاملات** | every executed fill with timestamp |
+| **سود و زیان** | realized P&L (FIFO), fees, open lots, per-symbol chart |
+| **گزارش‌ها** | daily/weekly/monthly tables, per-symbol performance, CSV/Excel export |
+| **امنیت** | password change, user & role management, audit log, backups |
+| **تنظیمات برنامه** | runtime settings, system info, safety mode explanation |
+| **لاگ‌های سیستم** | live log viewer with auto-refresh |
+
+RBAC: `viewer` = read-only, `operator` = bot control + simulation orders,
+`admin` = everything incl. live trading, users, credentials, settings.
+
+---
+
+## 7. Running the Tests
 
 ```bash
-docker compose up -d --build
+python -m pytest tests/ -q          # 126 tests
 ```
 
-## حساب پیش‌فرض (پس از seed)
+Or run the end-to-end simulation suite from the dashboard
+(**سناریوهای تست → اجرای کامل سناریوها**) or:
 
-> ⚠️ **حتماً پس از اولین login این حساب‌ها را عوض کنید.**
+```python
+import asyncio
+from app.simulator.scenarios import run_all_scenarios
+print(asyncio.run(run_all_scenarios()))
+```
 
-- **ادمین**: `admin@netcorepro.ir` / `admin123`
-- **مشتری تست**: `customer@example.com` / `123456`
+---
 
-## وضعیت دیپلوی
+## 8. Windows Packaging (single .exe)
 
-- **پلتفرم پیشنهادی**: Ubuntu 22.04/24.04 + Docker
-- **محل ذخیره‌سازی**: MariaDB 10.11 (volume Docker `dbdata`)
-- **TLS**: ZeroSSL یا Buypass با `acme.sh`
-- **آخرین به‌روزرسانی**: 2026-07-01 (**دور ۵ باگ‌گیری عمیق**: کشف و رفع **۴ باگ واقعی** — (۱۱) DOM-XSS پنل ادمین در ۷۲ فیلد `innerHTML`، (۱۲) کرش `statusLabel` تعریف‌نشده، (۱۳) دفاع CSRF + حذف آپلود SVG، (۱۴) افزودن endpoint لغو اشتراک خبرنامه. تأیید **مدیریت کامنت E2E** (در انتظار→تایید/رد→نمایش/مخفی)، **لغو اشتراک خبرنامه**، **جستجوی فارسی با کاراکترهای خاص**، IDOR تیکت، و اتصال داشبورد↔سایت. مجموعاً **۱۵ مجموعه تست خودکار، ۵۸۸ تست سبز، ۰ شکست** + Playwright روی ۱۱+ صفحه با **۰ خطای کنسول**. اجرای کامل: `node scripts/run_all.mjs`)
+```bat
+pip install pyinstaller
+pyinstaller scripts/trading_bot.spec
+:: output: dist\TehranTradingBot\TehranTradingBot.exe
+```
 
-## ویژگی‌های هنوز پیاده‌نشده
+The spec bundles the dashboard templates/static assets and the Vazirmatn
+fonts. Distribute `dist\TehranTradingBot\` together with `.env`.
 
-- پرداخت آنلاین (درگاه IPG ایران) — currently mock
-- چت زنده (نسخه فعلی فقط تیکت دارد)
-- چندزبانه (فعلاً فقط فارسی)
+---
 
-## گام‌های توصیه‌شده برای توسعه بعدی
+## 9. Backups & Recovery
 
-1. اتصال درگاه پرداخت ایرانی (زرین‌پال / سداد / IDPay)
-2. بهینه‌سازی SEO با Schema.org (محصولات و مقالات)
-3. CDN لوکال برای static assets (CDN ابرآروان)
-4. راه‌اندازی رپلیکیشن/بکاپ خودکار MariaDB برای پایداری بیشتر
+* `Database.backup_to()` performs an online SQLite backup; the dashboard
+  (امنیت page) exposes one-click backups, and `scripts/backup.sh` /
+  `scripts/backup.ps1` implement scheduled backups with retention.
+* Restore with `scripts/recover.sh <file>` / `scripts/recover.ps1 <file>`;
+  the previous database is kept as `*.db.pre-recovery`.
+* PostgreSQL deployments: use `pg_dump` / `psql` (scripts detect and
+  delegate when `DATABASE_URL` points at PostgreSQL).
+* After a restart, open orders are reloaded from the DB and the engine
+  resumes simulation mode automatically; live mode requires explicit
+  re-confirmation (`ExecutionEngine.resume_from_restart`).
+
+---
+
+## 10. Safety Design Notes
+
+* **Never overspends**: every submission passes
+  `CapitalManager.preflight_buy_check` (budget, allocation, total capital,
+  daily cap).
+* **Duplicate prevention**: one open order per symbol+side (in-memory lock
+  + DB check), plus a per-day schedule mark.
+* **Emergency stop**: blocks new submissions instantly; pending orders are
+  rejected; clearing requires an explicit action.
+* **No unauthorized access**: no invented endpoints, no IP spoofing, no
+  rate-limit bypass. The broker layer fails fast and reports missing
+  dependencies honestly.

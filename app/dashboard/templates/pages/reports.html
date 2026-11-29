@@ -1,0 +1,54 @@
+{% set active = 'reports' %}
+{% extends "base.html" %}
+{% block pagetitle %}گزارش‌ها{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>دوره‌بندی عملکرد</h2>
+  <div class="section-actions mb-3">
+    <div class="btn-group">
+      <button class="btn btn-outline-secondary active" data-period="daily">روزانه</button>
+      <button class="btn btn-outline-secondary" data-period="weekly">هفتگی</button>
+      <button class="btn btn-outline-secondary" data-period="monthly">ماهانه</button>
+    </div>
+    <span class="live-indicator"></span>
+  </div>
+  <div class="table-wrap">
+    <table class="ttp-table">
+      <thead>
+        <tr><th>دوره</th><th class="num">سفارش‌ها</th><th class="num">اجرای کامل</th>
+          <th class="num">جزئی</th><th class="num">ناموفق</th><th class="num">لغو</th>
+          <th class="num">ارزش خرید</th><th class="num">ارزش فروش</th><th class="num">میانگین API</th></tr>
+      </thead>
+      <tbody id="period-tbody"><tr><td colspan="9" class="muted">در حال بارگذاری...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>عملکرد به تفکیک نماد</h2>
+    <div class="table-wrap">
+      <table class="ttp-table">
+        <thead>
+          <tr><th>نماد</th><th class="num">سفارش</th><th class="num">کامل/جزئی</th>
+            <th class="num">خرید (ریال)</th><th class="num">فروش (ریال)</th><th class="num">جریان خالص</th></tr>
+        </thead>
+        <tbody id="symbol-perf-tbody"><tr><td colspan="6" class="muted">در حال بارگذاری...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h2>خروجی فایل</h2>
+    <div class="card-sub">خروجی CSV سازگار با Excel (UTF-8 BOM) و خروجی Excel با استایل راست‌به‌چپ</div>
+    <div class="section-actions">
+      <a class="btn btn-outline-secondary" href="/api/reports/export?kind=orders&format=csv">CSV سفارش‌ها</a>
+      <a class="btn btn-outline-secondary" href="/api/reports/export?kind=orders&format=xlsx">Excel سفارش‌ها</a>
+      <a class="btn btn-outline-secondary" href="/api/reports/export?kind=trades&format=csv">CSV معاملات</a>
+      <a class="btn btn-outline-secondary" href="/api/reports/export?kind=trades&format=xlsx">Excel معاملات</a>
+      <a class="btn btn-outline-secondary" href="/api/reports/export?kind=audit&format=xlsx">Excel امنیت</a>
+    </div>
+    <div class="small-note mt-3">خروجی‌ها شامل زمان‌بندی دقیق، قیمت، تعداد، اجرا، کارمزد و وضعیت هر سفارش است.</div>
+  </div>
+</div>
+{% endblock %}
+{% block pagesjs %}<script src="{{ url_for('static', filename='js/pages/reports.js') }}"></script>{% endblock %}

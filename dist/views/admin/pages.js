@@ -17,7 +17,7 @@ export function adminLoginPage() {
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ورود به پنل مدیریت | رادیس</title>
+<title>ورود به پنل مدیریت | سِرو</title>
 <link rel="stylesheet" href="/static/css/vazirmatn.css">
 <link rel="stylesheet" href="/static/css/fontawesome.min.css">
 <link rel="stylesheet" href="/static/css/app.css">
@@ -36,7 +36,7 @@ export function adminLoginPage() {
 <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
   <div class="text-center mb-6">
     <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center mb-3"><i class="fas fa-shield-halved text-white text-2xl"></i></div>
-    <h1 class="text-2xl font-bold text-slate-800">پنل مدیریت رادیس</h1>
+    <h1 class="text-2xl font-bold text-slate-800">پنل مدیریت سِرو</h1>
     <p class="text-sm text-slate-500 mt-1">برای ورود اطلاعات خود را وارد کنید</p>
   </div>
   <form id="admin-login-form" class="space-y-4">
@@ -388,7 +388,7 @@ export function adminProductsPage() {
             </thead>
             <tbody>\${items.map(p => \`<tr class="table-row border-t\${p.status === 'active' ? '' : ' bg-slate-50 opacity-70'}">
               <td class="px-3 py-2"><input type="checkbox" class="psel w-4 h-4 cursor-pointer" onchange="toggleProdSel(\${p.id}, this.checked)"\${PSEL.has(p.id) ? ' checked' : ''}></td>
-              <td class="px-3 py-2"><img loading="lazy" decoding="async" src="\${escAdmin(p.image || '/static/images/p1.svg')}" onerror="this.onerror=null;this.src='/static/images/p1.svg'" alt="\${escAdmin(p.name || 'تصویر محصول')}" class="w-12 h-12 rounded object-cover\${p.status === 'active' ? '' : ' grayscale'}"></td>
+              <td class="px-3 py-2"><img loading="lazy" decoding="async" src="\${escAdmin(p.image || '/static/images/fx-p-tshirt-white.jpg')}" onerror="this.onerror=null;this.src='/static/images/fx-p-tshirt-white.jpg'" alt="\${escAdmin(p.name || 'تصویر محصول')}" class="w-12 h-12 rounded object-cover\${p.status === 'active' ? '' : ' grayscale'}"></td>
               <td class="px-3 py-2"><div class="font-medium">\${escAdmin(p.name)}</div><div class="text-xs text-slate-400">\${escAdmin(p.sku || '-')}</div></td>
               <td class="px-3 py-2">\${escAdmin(p.category_name || '-')}\${p.category_active == 0 ? '<div class="text-[10px] text-amber-600 mt-0.5" title="این دسته غیرفعال است؛ محصولاتش در سایت نمایش داده نمی‌شوند"><i class="fas fa-eye-slash ml-1"></i>دسته غیرفعال است</div>' : ''}</td>
               <td class="px-3 py-2 whitespace-nowrap">\${priceCell(p)}</td>
@@ -503,13 +503,13 @@ export function adminProductsPage() {
         const row = document.createElement('div');
         row.className = 'gallery-row flex items-center gap-3 bg-white border rounded-lg p-2';
         row.innerHTML = \`
-          <img src="\${escAdmin(url || '/static/images/p1.svg')}" alt="" class="g-prev w-14 h-14 rounded-lg object-cover border bg-slate-50 flex-shrink-0" onerror="this.src='/static/images/p1.svg'">
+          <img src="\${escAdmin(url || '/static/images/fx-p-tshirt-white.jpg')}" alt="" class="g-prev w-14 h-14 rounded-lg object-cover border bg-slate-50 flex-shrink-0" onerror="this.src='/static/images/fx-p-tshirt-white.jpg'">
           <input class="g-url flex-1 border rounded-lg px-3 py-2 text-xs" dir="ltr" placeholder="/static/uploads/... یا آپلود کنید" value="\${escAdmin(url)}">
           <button type="button" class="g-upl btn-indigo text-white px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"><i class="fas fa-upload ml-1"></i>آپلود</button>
           <input type="file" class="g-file hidden" accept="image/jpeg,image/png,image/webp,image/gif">
           <button type="button" class="g-del text-red-500 hover:text-red-600 px-2" title="حذف"><i class="fas fa-trash"></i></button>\`;
         const prev = row.querySelector('.g-prev'), urlInp = row.querySelector('.g-url'), file = row.querySelector('.g-file');
-        urlInp.addEventListener('input', () => { prev.src = urlInp.value || '/static/images/p1.svg'; });
+        urlInp.addEventListener('input', () => { prev.src = urlInp.value || '/static/images/fx-p-tshirt-white.jpg'; });
         row.querySelector('.g-upl').addEventListener('click', () => file.click());
         file.addEventListener('change', async () => {
           const f = file.files && file.files[0];
@@ -1131,7 +1131,7 @@ export function adminCategoriesPage() {
             + Object.keys(__dupNames).map(k => '<li>' + escAdmin(__dupNames[k].join(' ، ')) + '</li>').join('')
             + '</ul></div>'
           : '';
-        document.getElementById('cats-list').innerHTML = __dupBanner + \`<table class="w-full text-sm"><thead class="bg-slate-50 text-xs"><tr><th class="px-3 py-3 text-right">تصویر/آیکون</th><th class="px-3 py-3 text-right">نام</th><th class="px-3 py-3 text-right">Slug</th><th class="px-3 py-3 text-right">محصولات</th><th class="px-3 py-3 text-right">وضعیت</th><th class="px-3 py-3 text-right">عملیات</th></tr></thead><tbody>\${rows.map(c => \`<tr class="border-t\${c.__depth ? ' bg-slate-50/50' : ''}\${__off(c) ? ' opacity-60' : ''}"><td class="px-3 py-2">\${c.image ? '<span class="relative inline-block align-middle" title="' + escAdmin(__dupTitle(c)) + '">' + '<img loading="lazy" src="' + escAdmin(c.image) + '" onerror="this.onerror=null;this.src=\'/static/images/p1.svg\'" class="w-10 h-10 rounded object-cover" style="' + (__isDup(c) ? 'outline:2px solid #dc2626;outline-offset:2px' : '') + '">' + (__isDup(c) ? '<i class="fas fa-triangle-exclamation absolute -top-1 -left-1 text-red-600 text-[10px] bg-white rounded-full leading-none p-[1px]"></i>' : '') + '</span>' : '<i class="fas ' + escAdmin(c.icon || 'fa-folder') + ' text-indigo-600"></i>'}</td><td class="px-3 py-2"><span style="padding-right:\${c.__depth * 22}px">\${c.__depth ? '<i class="fas fa-turn-up fa-rotate-90 text-slate-300 ml-1 text-xs"></i>' : ''}\${escAdmin(c.name)}</span>\${c.__depth ? '<span class="text-[10px] text-slate-400 mr-1">(زیرشاخه ' + escAdmin(c.parent_name || '') + ')</span>' : ''}</td><td class="px-3 py-2 text-xs text-slate-500">\${escAdmin(c.slug)}</td><td class="px-3 py-2">\${c.product_count || 0}</td><td class="px-3 py-2 whitespace-nowrap">\${c.is_active == 0
+        document.getElementById('cats-list').innerHTML = __dupBanner + \`<table class="w-full text-sm"><thead class="bg-slate-50 text-xs"><tr><th class="px-3 py-3 text-right">تصویر/آیکون</th><th class="px-3 py-3 text-right">نام</th><th class="px-3 py-3 text-right">Slug</th><th class="px-3 py-3 text-right">محصولات</th><th class="px-3 py-3 text-right">وضعیت</th><th class="px-3 py-3 text-right">عملیات</th></tr></thead><tbody>\${rows.map(c => \`<tr class="border-t\${c.__depth ? ' bg-slate-50/50' : ''}\${__off(c) ? ' opacity-60' : ''}"><td class="px-3 py-2">\${c.image ? '<span class="relative inline-block align-middle" title="' + escAdmin(__dupTitle(c)) + '">' + '<img loading="lazy" src="' + escAdmin(c.image) + '" onerror="this.onerror=null;this.src=\'/static/images/fx-p-tshirt-white.jpg\'" class="w-10 h-10 rounded object-cover" style="' + (__isDup(c) ? 'outline:2px solid #dc2626;outline-offset:2px' : '') + '">' + (__isDup(c) ? '<i class="fas fa-triangle-exclamation absolute -top-1 -left-1 text-red-600 text-[10px] bg-white rounded-full leading-none p-[1px]"></i>' : '') + '</span>' : '<i class="fas ' + escAdmin(c.icon || 'fa-folder') + ' text-indigo-600"></i>'}</td><td class="px-3 py-2"><span style="padding-right:\${c.__depth * 22}px">\${c.__depth ? '<i class="fas fa-turn-up fa-rotate-90 text-slate-300 ml-1 text-xs"></i>' : ''}\${escAdmin(c.name)}</span>\${c.__depth ? '<span class="text-[10px] text-slate-400 mr-1">(زیرشاخه ' + escAdmin(c.parent_name || '') + ')</span>' : ''}</td><td class="px-3 py-2 text-xs text-slate-500">\${escAdmin(c.slug)}</td><td class="px-3 py-2">\${c.product_count || 0}</td><td class="px-3 py-2 whitespace-nowrap">\${c.is_active == 0
               ? '<button type="button" onclick="toggleCatActive(' + c.id + ', 1)" class="badge badge-blocked cursor-pointer hover:ring-2 hover:ring-rose-300" title="کلیک کنید تا دوباره فعال شود"><i class="fas fa-toggle-off ml-1"></i>غیرفعال</button>'
               : (__off(c)
                 ? '<span class="badge badge-blocked" title="دستهٔ مادر غیرفعال است؛ این زیرشاخه هم در سایت نمایش داده نمی‌شود"><i class="fas fa-eye-slash ml-1"></i>مادر غیرفعال</span>'
@@ -1420,6 +1420,338 @@ export function adminNewsletterPage() {
   `;
     return adminLayout({ title: 'خبرنامه', currentPath: '/admin/newsletter' }, content);
 }
+// ===== SMS Panel — پنل پیامک (2026-11-28) =====
+// Service settings + scheduled sending patterns (پترن‌های زمانی) + send history.
+// Backend: /api/admin/sms/* (misc.js) + the 30s dispatcher in utils/sms-scheduler.js
+export function adminSmsPanelPage() {
+    const content = `
+    <div id="sms-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5"><div class="col-span-2 lg:col-span-4 text-center py-10"><span class="spinner"></span></div></div>
+    <div id="sms-disabled-note" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 mb-5 text-sm leading-7">
+      <i class="fas fa-triangle-exclamation ml-1"></i><b>سرویس پیامک غیرفعال است.</b>
+      پترن‌ها سر ساعت‌شان اجرا می‌شوند اما پیامی برای موبایل نمی‌رود و در تاریخچه با برچسب «بلاک‌شده» ثبت می‌شود.
+      برای فعال‌سازی، در کارت «تنظیمات سرویس پیامک» کلید API کاوه‌نگار را ذخیره کنید و گزینهٔ «سرویس فعال باشد؟» را روی «فعال» بگذارید.
+    </div>
+    <div class="grid lg:grid-cols-2 gap-5">
+      <div class="bg-white rounded-xl shadow-sm p-5">
+        <h2 class="font-bold mb-1"><i class="fas fa-gear ml-1 text-slate-500"></i>تنظیمات سرویس پیامک</h2>
+        <p class="text-xs text-slate-500 mb-4 leading-6">اتصال به کاوه‌نگار (همان تنظیمات بخش «تنظیمات»، اینجا خلاصه‌شده فقط برای سرویس پیامک). پس از ذخیرهٔ کلید API نیازی به ری‌استارت سرور نیست.</p>
+        <form id="sms-settings-form" class="space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block text-sm"><span class="text-slate-600 block mb-1">سرویس فعال باشد؟</span>
+              <select id="sms-set-enabled" class="border rounded-lg px-3 py-2 text-sm w-full"><option>فعال</option><option>غیرفعال</option></select></label>
+            <label class="block text-sm"><span class="text-slate-600 block mb-1">شماره خط ارسال‌کننده</span>
+              <input id="sms-set-sender" dir="ltr" placeholder="مثلاً 10008663" class="border rounded-lg px-3 py-2 text-sm w-full"></label>
+          </div>
+          <label class="block text-sm"><span class="text-slate-600 block mb-1">کلید API کاوه‌نگار</span>
+            <input id="sms-set-key" type="password" dir="ltr" autocomplete="new-password" placeholder="API Key" class="border rounded-lg px-3 py-2 text-sm w-full"></label>
+          <label class="block text-sm"><span class="text-slate-600 block mb-1">موبایل مدیر (گیرندهٔ گروه «مدیر» و اطلاع‌رسانی‌ها)</span>
+            <input id="sms-set-admin" dir="ltr" placeholder="09123456789" class="border rounded-lg px-3 py-2 text-sm w-full"></label>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="submit" class="btn-indigo text-white px-5 py-2 rounded-lg text-sm"><i class="fas fa-save ml-1"></i>ذخیره تنظیمات</button>
+            <button type="button" id="sms-credit-btn" class="border px-4 py-2 rounded-lg text-sm"><i class="fas fa-wallet ml-1"></i>استعلام اعتبار</button>
+          </div>
+          <div id="sms-settings-out" class="text-sm leading-7"></div>
+        </form>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-5">
+        <h2 class="font-bold mb-1"><i class="fas fa-paper-plane ml-1 text-indigo-600"></i>ارسال آزمایشی</h2>
+        <p class="text-xs text-slate-500 mb-4 leading-6">برای اطمینان از سلامت اتصال، یک پیام آزمایشی به شمارهٔ خودتان بفرستید. (اگر سرویس غیرفعال باشد ارسال انجام نمی‌شود.)</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="sms-test-phone" dir="ltr" placeholder="09123456789" class="border rounded-lg px-3 py-2 text-sm w-48">
+          <button type="button" id="sms-test-btn" class="btn-indigo text-white px-4 py-2 rounded-lg text-sm"><i class="fas fa-paper-plane ml-1"></i>ارسال پیامک آزمایشی</button>
+        </div>
+        <div id="sms-test-out" class="text-sm leading-7 mt-3"></div>
+        <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 leading-6">
+          <p class="font-bold text-slate-600 mb-1 text-sm">چطور کار می‌کند؟</p>
+          سرور هر <b>۳۰ ثانیه</b> پترن‌های فعال را با ساعت <b>تهران</b> مقایسه می‌کند؛ در ساعت مقرر، متن پترن برای همهٔ گیرنده‌ها ارسال و در تاریخچه ثبت می‌شود.
+          هر ساعت در روز فقط یک‌بار اجرا می‌شود (حتی اگر سرور در همان دقیقه ری‌استارت شده باشد تکرار نمی‌شود).
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-5 mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 class="font-bold"><i class="fas fa-clock ml-1 text-indigo-600"></i>پترن‌های زمانی ارسال</h2>
+        <button type="button" onclick="openSmsModal()" class="btn-indigo text-white px-4 py-2 rounded-lg text-sm"><i class="fas fa-plus ml-1"></i>پترن جدید</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3 leading-6">هر پترن = <b>متن پیامک + یک یا چند ساعت ارسال (به وقت تهران) + روزهای هفته + گیرنده‌ها</b>. می‌توانید هر تعداد پترن بسازید، هر لحظه فعال/غیرفعال کنید و با دکمهٔ «اجرای فوری» بدون انتظار برای رسیدن ساعت، همان لحظه پیام را بفرستید.</p>
+      <div id="sms-patterns"><div class="text-center py-12"><span class="spinner"></span></div></div>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-5 mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold"><i class="fas fa-list-check ml-1 text-slate-500"></i>تاریخچه ارسال</h2>
+        <button type="button" onclick="loadSmsLogs()" class="border px-3 py-1.5 rounded-lg text-sm"><i class="fas fa-rotate ml-1"></i>به‌روزرسانی</button>
+      </div>
+      <div id="sms-logs"><div class="text-center py-12"><span class="spinner"></span></div></div>
+    </div>
+    <script>
+      let SMS_PATTERNS = [];
+      const WD_FA = { 6: 'شنبه', 0: 'یکشنبه', 1: 'دوشنبه', 2: 'سه‌شنبه', 3: 'چهارشنبه', 4: 'پنج‌شنبه', 5: 'جمعه' };
+      const WD_ORDER = [6, 0, 1, 2, 3, 4, 5];
+      const EV_FA = { schedule: 'زمان‌بندی', otp: 'کد ورود', order_new: 'ثبت سفارش', order_admin: 'سفارش (مدیر)', order_status: 'تغییر وضعیت', test: 'آزمایشی', custom: 'دستی' };
+      const ST_FA = { sent: 'موفق', partial: 'ناقص', failed: 'ناموفق', skipped: 'بلاک‌شده', queued: 'در حال ارسال' };
+      const ST_CLS = { sent: 'badge-active', partial: 'badge-pending', failed: 'badge-blocked', skipped: 'badge-inactive', queued: 'badge-pending' };
+      const PH_VARS = { shop: 'سِرو', date: '2026-11-28', date_jalali: '1405/09/07', time: '09:00' };
+      function smsFill(t) {
+        return String(t || '').replace(/\\{(\\w+)\\}/g, function (m, k) { return PH_VARS[k] !== undefined ? PH_VARS[k] : m; });
+      }
+      function chip(text, cls) { return '<span class="inline-block text-[11px] rounded-full px-2 py-0.5 ' + (cls || 'bg-slate-100 text-slate-600') + '">' + escAdmin(text) + '</span>'; }
+      // ===== status cards =====
+      function cardBox(icon, label, value, sub, cls) {
+        return '<div class="bg-white rounded-xl shadow-sm p-4 flex items-center gap-3">' +
+          '<div class="w-10 h-10 rounded-lg flex items-center justify-center ' + cls + '"><i class="fas ' + icon + '"></i></div>' +
+          '<div class="min-w-0"><div class="text-xs text-slate-500">' + label + '</div>' +
+          '<div class="font-bold text-slate-800 text-lg leading-6">' + value + '</div>' +
+          (sub ? '<div class="text-[11px] text-slate-400">' + sub + '</div>' : '') + '</div></div>';
+      }
+      async function loadPanel() {
+        let p;
+        try { p = (await axios.get('/api/admin/sms/panel')).data.data; }
+        catch (e) { document.getElementById('sms-cards').innerHTML = '<p class="text-red-500 p-4 text-sm">خطا در دریافت وضعیت</p>'; return; }
+        const svcOk = p.enabled && p.has_key;
+        document.getElementById('sms-cards').innerHTML =
+          cardBox('fa-satellite-dish', 'وضعیت سرویس پیامک', svcOk ? 'فعال' : 'غیرفعال', p.has_key ? (p.sender ? ('خط: ' + p.sender) : 'بدون خط ارسال') : 'کلید API ذخیره نشده', svcOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600') +
+          cardBox('fa-clock', 'پترن‌های فعال', formatPrice(p.patterns_active), 'از ' + formatPrice(p.patterns_total) + ' پترن تعریف‌شده', 'bg-indigo-100 text-indigo-600') +
+          cardBox('fa-bullseye', 'ارسال موفق امروز', formatPrice(p.fired_today), 'اجرای پترن‌های زمان‌بندی‌شده', 'bg-sky-100 text-sky-600') +
+          cardBox('fa-bug', 'خطاهای ۷ روز اخیر', formatPrice(p.failed_7d), 'ارسال‌های ناموفق', 'bg-rose-100 text-rose-600');
+        document.getElementById('sms-disabled-note').classList.toggle('hidden', svcOk);
+        if (!document.getElementById('sms-set-admin').value && p.admin_phone) document.getElementById('sms-set-admin').value = p.admin_phone;
+      }
+      // ===== service settings =====
+      async function loadSmsSettings() {
+        let s;
+        try { s = (await axios.get('/api/admin/settings')).data.data; } catch (e) { return; }
+        document.getElementById('sms-set-enabled').value = s.sms_enabled === 'فعال' ? 'فعال' : 'غیرفعال';
+        document.getElementById('sms-set-key').value = s.sms_api_key || '';
+        document.getElementById('sms-set-sender').value = s.sms_sender || '';
+        if (s.sms_admin_phone) document.getElementById('sms-set-admin').value = s.sms_admin_phone;
+      }
+      document.getElementById('sms-settings-form').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        const btn = this.querySelector('button[type="submit"]'); btn.disabled = true;
+        const out = document.getElementById('sms-settings-out');
+        try {
+          await axios.put('/api/admin/settings', {
+            sms_enabled: document.getElementById('sms-set-enabled').value,
+            sms_api_key: document.getElementById('sms-set-key').value,
+            sms_sender: document.getElementById('sms-set-sender').value.trim(),
+            sms_admin_phone: document.getElementById('sms-set-admin').value.trim()
+          });
+          out.innerHTML = '<span class="text-emerald-600"><i class="fas fa-check-circle ml-1"></i>تنظیمات ذخیره شد</span>';
+          toast('تنظیمات سرویس پیامک ذخیره شد', 'success');
+          loadPanel();
+        } catch (e) {
+          out.innerHTML = '<span class="text-red-600">' + escAdmin(e.response?.data?.message || 'خطا در ذخیره') + '</span>';
+        }
+        btn.disabled = false;
+      });
+      document.getElementById('sms-test-btn').addEventListener('click', async function () {
+        const out = document.getElementById('sms-test-out');
+        out.innerHTML = '<span class="text-slate-400">در حال ارسال…</span>';
+        try {
+          const r = await axios.post('/api/admin/sms/test', { phone: document.getElementById('sms-test-phone').value });
+          out.innerHTML = '<span class="text-emerald-600"><i class="fas fa-check-circle ml-1"></i>' + escAdmin(r.data.message) + '</span>';
+        } catch (e) {
+          out.innerHTML = '<span class="text-red-600"><i class="fas fa-xmark ml-1"></i>' + escAdmin(e.response?.data?.message || 'ارسال ناموفق') + '</span>';
+        }
+      });
+      document.getElementById('sms-credit-btn').addEventListener('click', async function () {
+        const out = document.getElementById('sms-settings-out');
+        try {
+          const r = await axios.get('/api/admin/sms/credit');
+          out.innerHTML = '<span class="text-emerald-600"><i class="fas fa-wallet ml-1"></i>اعتبار باقی‌مانده: ' + escAdmin(r.data.data.remaincredit) + '</span>';
+        } catch (e) {
+          out.innerHTML = '<span class="text-red-600">' + escAdmin(e.response?.data?.message || 'دریافت اعتبار ناموفق') + '</span>';
+        }
+      });
+      // ===== patterns =====
+      function recipientsSummary(p) {
+        const parts = [];
+        if ((p.groups || []).includes('admin')) parts.push('مدیر');
+        if ((p.groups || []).includes('customers')) parts.push('همهٔ مشتریان');
+        const manual = (p.recipients || []).length;
+        if (manual) parts.push(formatPrice(manual) + ' شمارهٔ دستی');
+        return parts.length ? parts.join(' + ') : '<span class="text-red-500">گیرنده ندارد</span>';
+      }
+      async function loadPatterns() {
+        try { SMS_PATTERNS = (await axios.get('/api/admin/sms/schedules')).data.data; }
+        catch (e) { document.getElementById('sms-patterns').innerHTML = '<p class="text-red-500 p-4 text-sm">خطا در بارگذاری پترن‌ها</p>'; return; }
+        const box = document.getElementById('sms-patterns');
+        if (!SMS_PATTERNS.length) {
+          box.innerHTML = '<div class="text-center py-10 text-slate-400"><i class="fas fa-clock text-3xl mb-3 block"></i>هنوز پترنی نساخته‌اید. با دکمهٔ «پترن جدید» اولین زمان‌بندی پیامک را بسازید.</div>';
+          return;
+        }
+        box.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-sm min-w-[760px]"><thead class="bg-slate-50 text-xs"><tr>' +
+          '<th class="px-3 py-3 text-right">عنوان</th><th class="px-3 py-3 text-right">متن</th>' +
+          '<th class="px-3 py-3 text-right">ساعت‌ها</th><th class="px-3 py-3 text-right">روزها</th>' +
+          '<th class="px-3 py-3 text-right">گیرنده‌ها</th><th class="px-3 py-3 text-center">وضعیت</th>' +
+          '<th class="px-3 py-3 text-center">عملیات</th></tr></thead><tbody>' +
+          SMS_PATTERNS.map(function (p) {
+            return '<tr class="border-t align-top">' +
+              '<td class="px-3 py-3 font-bold text-slate-700">' + escAdmin(p.title) + '</td>' +
+              '<td class="px-3 py-3 text-xs text-slate-500 max-w-[240px]"><div class="leading-5 line-clamp-3">' + escAdmin(smsFill(p.message)) + '</div></td>' +
+              '<td class="px-3 py-3"><div class="flex flex-wrap gap-1">' + (p.times || []).map(function (t) { return chip(t, 'bg-indigo-50 text-indigo-700'); }).join('') + '</div></td>' +
+              '<td class="px-3 py-3"><div class="flex flex-wrap gap-1">' + ((p.weekdays || []).length === 7 ? chip('هر روز') : (p.weekdays || []).map(function (w) { return chip(WD_FA[w] || w); }).join('')) + '</div></td>' +
+              '<td class="px-3 py-3 text-xs">' + recipientsSummary(p) + '</td>' +
+              '<td class="px-3 py-3 text-center"><button type="button" onclick="togglePattern(' + p.id + ')" class="badge ' + (p.is_active ? 'badge-active' : 'badge-inactive') + '">' + (p.is_active ? 'فعال' : 'غیرفعال') + '</button></td>' +
+              '<td class="px-3 py-3 text-center whitespace-nowrap">' +
+              '<button type="button" title="اجرای فوری" onclick="runPattern(' + p.id + ')" class="text-emerald-600 hover:text-emerald-700 px-1"><i class="fas fa-bolt"></i></button>' +
+              '<button type="button" title="ویرایش" onclick="openSmsModal(' + p.id + ')" class="text-indigo-600 hover:text-indigo-700 px-1"><i class="fas fa-pen"></i></button>' +
+              '<button type="button" title="حذف" onclick="delPattern(' + p.id + ')" class="text-red-600 hover:text-red-700 px-1"><i class="fas fa-trash"></i></button>' +
+              '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+      window.togglePattern = async function (id) {
+        const p = SMS_PATTERNS.find(function (x) { return x.id === id; });
+        try {
+          const r = await axios.patch('/api/admin/sms/schedules/' + id + '/active', { is_active: !(p && p.is_active) });
+          toast(r.data.message, 'success');
+        } catch (e) { toast(e.response?.data?.message || 'خطا', 'error'); }
+        loadPatterns(); loadPanel();
+      };
+      window.delPattern = (id) => confirmDialog('این پترن پیامک حذف شود؟', async function () {
+        try { await axios.delete('/api/admin/sms/schedules/' + id); toast('پترن حذف شد', 'success'); }
+        catch (e) { toast(e.response?.data?.message || 'خطا در حذف', 'error'); }
+        loadPatterns(); loadPanel();
+      });
+      window.runPattern = (id) => confirmDialog('همین حالا این پترن برای همهٔ گیرنده‌هایش ارسال شود؟', async function () {
+        toast('در حال ارسال…');
+        try {
+          const r = await axios.post('/api/admin/sms/schedules/' + id + '/run');
+          toast(r.data.message, r.data.success ? 'success' : 'error');
+        } catch (e) { toast(e.response?.data?.message || 'اجرای فوری ناموفق', 'error'); }
+        setTimeout(function () { loadLogs(); loadPanel(); }, 800);
+      });
+      // ===== add / edit modal =====
+      let M_TIMES = [], M_WEEKDAYS = [];
+      function renderMChips() {
+        const t = document.getElementById('m-time-chips');
+        if (t) t.innerHTML = M_TIMES.length ? M_TIMES.map(function (v) {
+          return '<span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs rounded-full px-2.5 py-1">' + escAdmin(v) +
+            '<button type="button" onclick="rmTime(\\'' + v + '\\')" class="text-indigo-400 hover:text-red-500"><i class="fas fa-times text-[10px]"></i></button></span>';
+        }).join('') : '<span class="text-xs text-slate-400">هیچ ساعتی اضافه نشده</span>';
+        document.querySelectorAll('.m-wd').forEach(function (b) {
+          const w = parseInt(b.getAttribute('data-wd'));
+          const on = M_WEEKDAYS.includes(w);
+          b.className = 'm-wd text-xs rounded-full px-3 py-1.5 border transition ' + (on ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-400');
+        });
+        updateMPreview();
+      }
+      window.addTime = function () {
+        const v = document.getElementById('m-time').value;
+        if (!/^\\d{2}:\\d{2}$/.test(v)) { toast('اول ساعت را انتخاب کنید', 'error'); return; }
+        if (M_TIMES.includes(v)) { toast('این ساعت قبلاً اضافه شده است', 'error'); return; }
+        if (M_TIMES.length >= 10) { toast('حداکثر ۱۰ ساعت در روز', 'error'); return; }
+        M_TIMES.push(v); M_TIMES.sort(); renderMChips();
+      };
+      window.rmTime = function (v) { M_TIMES = M_TIMES.filter(function (x) { return x !== v; }); renderMChips(); };
+      window.tglWd = function (w) {
+        const i = M_WEEKDAYS.indexOf(w);
+        if (i >= 0) M_WEEKDAYS.splice(i, 1); else M_WEEKDAYS.push(w);
+        M_WEEKDAYS.sort(); renderMChips();
+      };
+      window.allWd = function (on) { M_WEEKDAYS = on ? [0, 1, 2, 3, 4, 5, 6] : []; renderMChips(); };
+      window.insVar = function (v) {
+        const ta = document.getElementById('m-message');
+        if (!ta) return;
+        const s = ta.selectionStart || ta.value.length;
+        ta.value = ta.value.slice(0, s) + v + ta.value.slice(ta.selectionEnd || s);
+        ta.focus(); updateMPreview();
+      };
+      function updateMPreview() {
+        const el = document.getElementById('m-preview');
+        if (el) el.textContent = smsFill(document.getElementById('m-message').value) || '—';
+      }
+      window.updateMPreview = updateMPreview;
+      window.openSmsModal = function (id) {
+        const p = id ? SMS_PATTERNS.find(function (x) { return x.id === id; }) : null;
+        M_TIMES = p ? (p.times || []).slice() : [];
+        M_WEEKDAYS = p ? (p.weekdays || []).slice() : [0, 1, 2, 3, 4, 5, 6];
+        const gr = p ? (p.groups || []) : ['admin'];
+        const html =
+          '<form id="sms-pattern-form" class="space-y-4">' +
+          '<label class="block text-sm"><span class="text-slate-600 block mb-1">عنوان پترن <span class="text-red-500">*</span></span>' +
+          '<input id="m-title" required maxlength="190" value="' + escAdmin(p ? p.title : '') + '" placeholder="مثلاً: یادآوری جمعه‌بازار" class="border rounded-lg px-3 py-2 text-sm w-full"></label>' +
+          '<div><span class="text-slate-600 block mb-1 text-sm">متن پیامک <span class="text-red-500">*</span> <span class="text-[11px] text-slate-400">(حداکثر ۱۰۰۰ کاراکتر)</span></span>' +
+          '<textarea id="m-message" required rows="3" maxlength="1000" oninput="updateMPreview()" placeholder="مثلاً: فروش ویژهٔ {shop} آغاز شد — تا {time} فرصت دارید!" class="border rounded-lg px-3 py-2 text-sm w-full leading-6">' + escAdmin(p ? p.message : '') + '</textarea>' +
+          '<div class="flex flex-wrap gap-1.5 mt-1.5">' +
+          ['{shop}', '{date}', '{date_jalali}', '{time}'].map(function (v) { return '<button type="button" onclick="insVar(\\'' + v + '\\')" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-600 rounded px-2 py-1" title="درج در متن">' + v + '</button>'; }).join('') +
+          '</div>' +
+          '<div class="mt-2 text-xs bg-slate-50 border border-slate-100 rounded-lg p-2.5 leading-6"><span class="text-slate-400">پیش‌نمایش:</span> <span id="m-preview" class="text-slate-700"></span></div></div>' +
+          '<div><span class="text-slate-600 block mb-1 text-sm">ساعت‌های ارسال (به وقت تهران) <span class="text-red-500">*</span></span>' +
+          '<div class="flex items-center gap-2"><input id="m-time" type="time" class="border rounded-lg px-3 py-2 text-sm" value="09:00">' +
+          '<button type="button" onclick="addTime()" class="border border-indigo-200 text-indigo-600 px-3 py-2 rounded-lg text-sm hover:bg-indigo-50"><i class="fas fa-plus ml-1"></i>افزودن ساعت</button></div>' +
+          '<div id="m-time-chips" class="flex flex-wrap gap-1.5 mt-2"></div></div>' +
+          '<div><span class="text-slate-600 block mb-1.5 text-sm">روزهای هفته <span class="text-red-500">*</span></span>' +
+          '<div class="flex flex-wrap gap-1.5">' + WD_ORDER.map(function (w) { return '<button type="button" data-wd="' + w + '" onclick="tglWd(' + w + ')" class="m-wd">' + WD_FA[w] + '</button>'; }).join('') + '</div>' +
+          '<div class="flex gap-2 mt-2"><button type="button" onclick="allWd(true)" class="text-[11px] text-indigo-600 hover:underline">هر روز</button>' +
+          '<button type="button" onclick="allWd(false)" class="text-[11px] text-slate-500 hover:underline">هیچ‌کدام</button></div></div>' +
+          '<div><span class="text-slate-600 block mb-1.5 text-sm">گیرنده‌ها <span class="text-red-500">*</span></span>' +
+          '<div class="space-y-1.5 text-sm">' +
+          '<label class="flex items-center gap-2"><input id="m-g-admin" type="checkbox" class="rounded" ' + (gr.includes('admin') ? 'checked' : '') + '><span>موبایل مدیر</span><span class="text-[11px] text-slate-400">(از تنظیمات سرویس)</span></label>' +
+          '<label class="flex items-center gap-2"><input id="m-g-customers" type="checkbox" class="rounded" ' + (gr.includes('customers') ? 'checked' : '') + '><span>همهٔ مشتریان</span><span class="text-[11px] text-slate-400">(مشتریان فعال دارای شمارهٔ موبایل)</span></label>' +
+          '</div>' +
+          '<textarea id="m-phones" rows="2" dir="ltr" placeholder="شماره‌های دستی — هر خط یا با کاما جدا کنید&#10;09123456789, 09351234567" class="border rounded-lg px-3 py-2 text-sm w-full mt-2">' + escAdmin(p ? (p.recipients || []).join(', ') : '') + '</textarea></div>' +
+          '<label class="flex items-center gap-2 text-sm"><input id="m-active" type="checkbox" class="rounded" ' + (!p || p.is_active ? 'checked' : '') + '><span>فعال باشد (طبق ساعت‌ها ارسال شود)</span></label>' +
+          '<div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.cancelModal()" class="border px-4 py-2 rounded-lg text-sm">انصراف</button>' +
+          '<button type="submit" class="btn-indigo text-white px-5 py-2 rounded-lg text-sm"><i class="fas fa-save ml-1"></i>ذخیره پترن</button></div></form>';
+        showModal(p ? 'ویرایش پترن پیامک' : 'پترن جدید پیامک', html, { size: '3xl' });
+        renderMChips();
+        document.getElementById('sms-pattern-form').addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          const phones = document.getElementById('m-phones').value.split(/[\\n,،;\\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+          const groups = [];
+          if (document.getElementById('m-g-admin').checked) groups.push('admin');
+          if (document.getElementById('m-g-customers').checked) groups.push('customers');
+          if (!M_TIMES.length) { toast('حداقل یک ساعت ارسال اضافه کنید', 'error'); return; }
+          if (!M_WEEKDAYS.length) { toast('حداقل یک روز هفته انتخاب کنید', 'error'); return; }
+          if (!groups.length && !phones.length) { toast('حداقل یک گیرنده انتخاب کنید یا شماره وارد کنید', 'error'); return; }
+          const payload = {
+            title: document.getElementById('m-title').value.trim(),
+            message: document.getElementById('m-message').value.trim(),
+            times: M_TIMES, weekdays: M_WEEKDAYS, groups: groups, recipients: phones,
+            is_active: document.getElementById('m-active').checked
+          };
+          try {
+            if (p) await axios.put('/api/admin/sms/schedules/' + p.id, payload);
+            else await axios.post('/api/admin/sms/schedules', payload);
+            toast(p ? 'پترن به‌روزرسانی شد' : 'پترن پیامک ساخته شد', 'success');
+            window.closeModal(true);
+          } catch (e) { toast(e.response?.data?.message || 'خطا در ذخیره', 'error'); return; }
+          loadPatterns(); loadPanel();
+        });
+      };
+      // ===== send history =====
+      async function loadSmsLogs() {
+        let items = [];
+        try { items = (await axios.get('/api/admin/sms/logs?limit=50')).data.data; }
+        catch (e) { document.getElementById('sms-logs').innerHTML = '<p class="text-red-500 p-4 text-sm">خطا در بارگذاری تاریخچه</p>'; return; }
+        const box = document.getElementById('sms-logs');
+        if (!items.length) { box.innerHTML = '<p class="text-center py-10 text-slate-400">هنوز ارسالی ثبت نشده است</p>'; return; }
+        box.innerHTML = '<div class="overflow-x-auto"><table class="w-full text-sm min-w-[700px]"><thead class="bg-slate-50 text-xs"><tr>' +
+          '<th class="px-3 py-3 text-right">زمان</th><th class="px-3 py-3 text-right">گیرنده</th>' +
+          '<th class="px-3 py-3 text-right">نوع</th><th class="px-3 py-3 text-right">متن / جزئیات</th>' +
+          '<th class="px-3 py-3 text-center">وضعیت</th></tr></thead><tbody>' +
+          items.map(function (l) {
+            const isBatch = l.kind === 'batch';
+            const who = isBatch ? escAdmin(String(l.response || '').replace(/پترن «(.*)» — .*/, '$1') || '—') : escAdmin(l.phone || '—');
+            const txt = isBatch ? '' : escAdmin((l.message || '').slice(0, 120));
+            const resp = (!isBatch && l.response) ? '<div class="text-[11px] text-slate-400 mt-0.5">' + escAdmin(String(l.response).slice(0, 80)) + '</div>' : '';
+            const when = isBatch && l.send_date ? (escAdmin(l.send_date) + ' ' + escAdmin(l.send_time || '')) : formatDate(l.created_at);
+            return '<tr class="border-t' + (isBatch ? ' bg-slate-50/60' : '') + '">' +
+              '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + when + '</td>' +
+              '<td class="px-3 py-2.5 text-xs" dir="ltr">' + who + '</td>' +
+              '<td class="px-3 py-2.5 text-xs">' + (isBatch ? '<span class="text-slate-500"><i class="fas fa-clock ml-0.5"></i> اجرای پترن</span>' : escAdmin(EV_FA[l.event] || l.event)) + '</td>' +
+              '<td class="px-3 py-2.5 text-xs leading-5"><div>' + (txt || escAdmin(l.response || '')) + '</div>' + resp + '</td>' +
+              '<td class="px-3 py-2.5 text-center"><span class="badge ' + (ST_CLS[l.status] || 'badge-inactive') + '">' + escAdmin(ST_FA[l.status] || l.status) + '</span></td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+      window.loadSmsLogs = loadSmsLogs;
+      loadPanel(); loadSmsSettings(); loadPatterns(); loadSmsLogs();
+      setInterval(function () { loadPanel(); loadSmsLogs(); }, 45000);
+    </script>
+  `;
+    return adminLayout({ title: 'پنل پیامک', currentPath: '/admin/sms' }, content);
+}
 // ===== Activity Logs =====
 export function adminActivityLogsPage() {
     const content = `
@@ -1579,7 +1911,7 @@ export function adminSettingsPage() {
         { k:'logo_height_mobile', l:'ارتفاع لوگو در موبایل (پیکسل، پیش‌فرض ۴۴)', ph:'44' },
         { k:'logo_offset_y', l:'جابه‌جایی عمودی لوگو (پیکسل؛ منفی = بالاتر، پیش‌فرض ۰)', ph:'0' },
         { k:'site_name', l:'نام سایت' },
-        { k:'site_url', l:'آدرس عمومی دامنه سایت (الزامی برای ترب و سئو — بدون / انتهایی)', ph:'https://radys.ir' },
+        { k:'site_url', l:'آدرس عمومی دامنه سایت (الزامی برای ترب و سئو — بدون / انتهایی)', ph:'https://sarvstyle.ir' },
         { k:'site_tagline', l:'شعار سایت (زیر لوگو)' },
         { k:'site_description', l:'توضیح سایت', textarea: true },
         { k:'phone', l:'تلفن ثابت' },
@@ -1958,7 +2290,7 @@ export function adminSiteContentPage() {
           <div class="col-span-2 nc-imgfield" data-imgfield="imgf-block-image">
             <label class="block text-sm mb-1">تصویر (برای اسلایدر/بنر تصویری)</label>
             <div class="flex items-center gap-3">
-              <img id="imgf-block-image-preview" src="/static/images/p1.svg" alt="preview" class="w-16 h-16 rounded-lg object-cover border bg-white flex-shrink-0" onerror="this.src='/static/images/p1.svg'">
+              <img id="imgf-block-image-preview" src="/static/images/fx-p-tshirt-white.jpg" alt="preview" class="w-16 h-16 rounded-lg object-cover border bg-white flex-shrink-0" onerror="this.src='/static/images/fx-p-tshirt-white.jpg'">
               <div class="flex-1">
                 <input id="imgf-block-image-url" name="image" value="" placeholder="/static/images/... یا آپلود کنید" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-2">
                 <div class="flex items-center gap-2">
@@ -2088,7 +2420,7 @@ export function adminSiteContentPage() {
           f.image.value = url || '';
           // sync the widget preview (img sibling within the same nc-imgfield wrapper)
           const wrap = f.image.closest('[data-imgfield]');
-          if (wrap) { const pv = wrap.querySelector('img'); if (pv) pv.src = url || '/static/images/p1.svg'; }
+          if (wrap) { const pv = wrap.querySelector('img'); if (pv) pv.src = url || '/static/images/fx-p-tshirt-white.jpg'; }
         }
       }
       window.editBlock = function(b) {

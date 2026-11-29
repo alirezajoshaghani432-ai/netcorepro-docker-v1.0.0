@@ -1,4 +1,4 @@
-// MySQL 8 driver wrapper for رادیس
+// MySQL 8 driver wrapper for سِرو
 // Used when DB_TYPE=mysql (production Linux deployment)
 let pool = null;
 let mysqlLib = null;

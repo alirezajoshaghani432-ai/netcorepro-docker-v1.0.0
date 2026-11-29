@@ -126,7 +126,7 @@ auth.post('/otp/verify', async (c) => {
     let user = db.prepare(`SELECT * FROM users WHERE phone = ?`).get(phone);
     if (!user) {
         // First-time login with this phone → auto-create a lightweight customer account.
-        const placeholderEmail = `${phone}@phone.netcorepro.ir`;
+        const placeholderEmail = `${phone}@phone.sarvstyle.ir`;
         const randomPass = bcrypt.hashSync(Math.random().toString(36) + Date.now(), 10);
         const fullName = parsed.data.full_name || `کاربر ${phone}`;
         // F5: password_set = 0 → the account panel offers «تعیین رمز عبور»
@@ -226,8 +226,8 @@ auth.get('/me', authRequired, (c) => {
     if (!row)
         return c.json({ success: false, message: 'کاربر یافت نشد', code: 404 }, 404);
     // F5: the storefront needs to know whether this account has a real password
-    // and whether its e-mail is just the OTP placeholder (…@phone.netcorepro.ir).
-    const isPlaceholderEmail = /@phone\.netcorepro\.ir$/i.test(row.email || '');
+    // and whether its e-mail is just the OTP placeholder (…@phone.sarvstyle.ir).
+    const isPlaceholderEmail = /@phone\.sarvstyle\.ir$/i.test(row.email || '');
     return c.json({
         success: true,
         data: {

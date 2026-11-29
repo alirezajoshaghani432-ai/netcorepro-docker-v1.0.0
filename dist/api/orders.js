@@ -22,7 +22,10 @@ const orderSchema = z.object({
     torob_clid: z.string().trim().max(190).optional(),
     items: z.array(z.object({
         product_id: z.number().int().positive(),
-        quantity: z.number().int().positive().max(10000, 'تعداد سفارش بیش از حد مجاز است')
+        quantity: z.number().int().positive().max(10000, 'تعداد سفارش بیش از حد مجاز است'),
+        // SARV fashion: selected size & color travel with each cart line
+        size: z.string().trim().max(40).optional().or(z.literal('')),
+        color: z.string().trim().max(60).optional().or(z.literal(''))
     })).min(1, 'سبد خرید خالی است').max(100, 'تعداد اقلام سبد خرید بیش از حد مجاز است')
 });
 // Create order (guest or logged-in)
@@ -34,18 +37,23 @@ orders.post('/', authOptional, async (c) => {
         return c.json({ success: false, message: parsed.error.issues[0].message, code: 400 }, 400);
     }
     const d = parsed.data;
-    // Merge duplicate product lines first: the same product_id may appear more than
+    // Merge duplicate lines first: the same product+variant may appear more than
     // once in the cart, and validating each line independently against the original
     // stock lets a client oversell (stock goes negative). Aggregate quantities per
-    // product so the cumulative amount is checked against available stock.
+    // product+variant so the cumulative amount is checked against available stock.
     const mergedQty = new Map();
+    const variantOf = {};
     for (const it of d.items) {
-        mergedQty.set(it.product_id, (mergedQty.get(it.product_id) || 0) + it.quantity);
+        const key = `${it.product_id}::${(it.size || '').trim()}::${(it.color || '').trim()}`;
+        mergedQty.set(key, (mergedQty.get(key) || 0) + it.quantity);
+        variantOf[key] = { size: (it.size || '').trim(), color: (it.color || '').trim() };
     }
     // Validate stock and compute totals
     let subtotal = 0;
     const validatedItems = [];
-    for (const [productId, quantity] of mergedQty) {
+    for (const [key, quantity] of mergedQty) {
+        const productId = parseInt(key.split('::')[0], 10);
+        const v = variantOf[key];
         const p = db.prepare(`SELECT * FROM products WHERE id = ? AND status = 'active'${catVisSql('category_id')}`).get(productId);
         if (!p)
             return c.json({ success: false, message: `محصول با شناسه ${productId} یافت نشد`, code: 400 }, 400);
@@ -59,9 +67,13 @@ orders.post('/', authOptional, async (c) => {
             return c.json({ success: false, message: `قیمت «${p.name}» مشخص نیست — برای استعلام قیمت با کارشناسان تماس بگیرید`, code: 400 }, 400);
         const itemTotal = unitPrice * quantity;
         subtotal += itemTotal;
-        validatedItems.push({ product: p, quantity, unit_price: unitPrice, total: itemTotal });
+        validatedItems.push({ product: p, quantity, unit_price: unitPrice, total: itemTotal, size: v.size, color: v.color });
     }
-    const shippingCost = parseInt(getSetting('shipping_cost', '500000'));
+    const flatShipping = parseInt(getSetting('shipping_cost', '68000'));
+    // SARV fashion: free shipping for orders of 3,000,000 toman and above
+    // (the storefront shows the same threshold in the cart & checkout).
+    const FREE_SHIPPING_AT = 3000000;
+    const shippingCost = subtotal >= FREE_SHIPPING_AT ? 0 : (Number.isFinite(flatShipping) ? flatShipping : 68000);
     // VAT (voice n9): computed ONLY here, at order submission — the storefront
     // does not show it while browsing; the final payable amount (incl. tax)
     // appears on the payment step / gateway. Per-product tax_percent overrides
@@ -102,9 +114,12 @@ orders.post('/', authOptional, async (c) => {
             }
             const result = db.prepare(`INSERT INTO orders (order_number, user_id, customer_name, customer_phone, customer_email, shipping_address, shipping_city, shipping_postal, notes, subtotal, shipping_cost, tax, total, status, payment_method, payment_status, torob_clid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'pending', ?)`).run(orderNumber, user?.id || null, d.customer_name, d.customer_phone, d.customer_email || null, d.shipping_address, d.shipping_city || null, d.shipping_postal || null, d.notes || null, subtotal, shippingCost, taxTotal, total, payMethod, d.torob_clid || null);
             const createdOrderId = result.lastInsertRowid;
-            const itemStmt = db.prepare(`INSERT INTO order_items (order_id, product_id, product_name, product_sku, unit_price, quantity, total) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+            const itemStmt = db.prepare(`INSERT INTO order_items (order_id, product_id, product_name, product_sku, variant, unit_price, quantity, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
             for (const v of validatedItems) {
-                itemStmt.run(createdOrderId, v.product.id, v.product.name, v.product.sku, v.unit_price, v.quantity, v.total);
+                const vParts = [];
+                if (v.size) vParts.push('سایز: ' + v.size);
+                if (v.color) vParts.push('رنگ: ' + v.color);
+                itemStmt.run(createdOrderId, v.product.id, v.product.name, v.product.sku, vParts.length ? vParts.join(' • ') : null, v.unit_price, v.quantity, v.total);
             }
             return createdOrderId;
         });

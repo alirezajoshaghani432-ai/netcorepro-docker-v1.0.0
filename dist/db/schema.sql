@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS categories (
   parent_id INTEGER,
   sort_order INTEGER DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
+  show_in_menu INTEGER NOT NULL DEFAULT 1,
   seo_title TEXT,
   seo_description TEXT,
   seo_keywords TEXT,
@@ -62,6 +63,8 @@ CREATE TABLE IF NOT EXISTS products (
   discount_price INTEGER,
   stock INTEGER NOT NULL DEFAULT 0,
   image TEXT,
+  sizes TEXT,   -- JSON array of size labels (e.g. ["S","M","L"]) — NULL = no size selection
+  colors TEXT,  -- JSON array of {name,hex} — NULL = no color selection
   gallery TEXT, -- JSON array
   specs TEXT,   -- JSON
   seo_title TEXT,
@@ -108,6 +111,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_id INTEGER,
   product_name TEXT NOT NULL,
   product_sku TEXT,
+  variant TEXT, -- selected size/color, e.g. «سایز: M • رنگ: سرمه‌ای»
   unit_price INTEGER NOT NULL,
   quantity INTEGER NOT NULL,
   total INTEGER NOT NULL,

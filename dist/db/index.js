@@ -101,6 +101,12 @@ ensureColumn('products', 'sort_order', 'INTEGER DEFAULT 0');
 ensureColumn('products', 'key_features', 'TEXT');
 // Guarantee type/name shown on the product page buy box (customer voice request)
 ensureColumn('products', 'guarantee', 'TEXT');
+// ===== SARV fashion transformation (2026-11-28) =====
+// Variant support: sizes/colors are JSON arrays on the product; a chosen
+// size+color travels with the cart line and is stored on order_items.variant.
+ensureColumn('products', 'sizes', 'TEXT');
+ensureColumn('products', 'colors', 'TEXT');
+ensureColumn('order_items', 'variant', 'TEXT');
 // Empty SKUs collide on the UNIQUE index (only one '' allowed) -> normalize to NULL
 try { db.prepare(`UPDATE products SET sku = NULL WHERE sku = ''`).run(); } catch (e) { console.error('[db] sku normalize:', e.message); }
 // 2026-11-03 (owner voice note): «غیرفعال کردن دسته‌بندی کلاً پاکش می‌کند».
@@ -108,6 +114,10 @@ try { db.prepare(`UPDATE products SET sku = NULL WHERE sku = ''`).run(); } catch
 // (menu, listings, home, sitemap) together with its sub-categories & products,
 // but NOTHING is deleted and product status is never touched.
 ensureColumn('categories', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
+// V4 menu-builder: per-category visibility switch for the header mega-menu.
+// Older dev DBs (and any fresh SQLite DB created from schema.sql) lack it, so
+// it must be ensured here — the layout queries COALESCE(show_in_menu, 1).
+ensureColumn('categories', 'show_in_menu', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('categories', 'seo_title', 'TEXT');
 ensureColumn('categories', 'seo_description', 'TEXT');
 ensureColumn('categories', 'seo_keywords', 'TEXT');
@@ -206,6 +216,65 @@ try {
         )`);
     }
 } catch (e) { console.error('[db] sms_logs create error:', String(e.message).slice(0, 160)); }
+// ===== 2026-11-28: SMS panel — scheduled sending patterns (پترن‌های زمانی ارسال پیامک) =====
+// Each row = one reusable pattern: what text, at which Tehran times (HH:MM list),
+// on which weekdays (JS day numbers 0=Sun..6=Sat), to which recipients
+// (groups = admin / all active customers, plus a manual 09xxxxxxxxx list).
+try {
+    if (SELECTED_DB === 'mysql') {
+        db.exec(`CREATE TABLE IF NOT EXISTS sms_schedules (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(190) NOT NULL,
+            message TEXT NOT NULL,
+            times TEXT NOT NULL,
+            weekdays TEXT NOT NULL,
+            recipient_groups TEXT NOT NULL,
+            recipients TEXT NOT NULL,
+            is_active TINYINT DEFAULT 1,
+            last_fired_at DATETIME NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+    } else {
+        db.exec(`CREATE TABLE IF NOT EXISTS sms_schedules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            times TEXT NOT NULL,
+            weekdays TEXT NOT NULL,
+            recipient_groups TEXT NOT NULL,
+            recipients TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1,
+            last_fired_at TEXT,
+            created_at TEXT DEFAULT (datetime('now')),
+            updated_at TEXT DEFAULT (datetime('now'))
+        )`);
+    }
+} catch (e) { console.error('[db] sms_schedules create error:', String(e.message).slice(0, 160)); }
+// Extra sms_logs columns for schedule dedupe + history (idempotent ALTERs)
+try {
+    const smsLogCols = (SELECTED_DB === 'mysql'
+        ? db.prepare(`SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sms_logs'`).all()
+        : db.prepare(`PRAGMA table_info(sms_logs)`).all()).map((c) => c.name);
+    if (!smsLogCols.includes('schedule_id')) db.exec(`ALTER TABLE sms_logs ADD COLUMN schedule_id INT`);
+    if (!smsLogCols.includes('message')) db.exec(`ALTER TABLE sms_logs ADD COLUMN message TEXT`);
+    if (!smsLogCols.includes('send_date')) db.exec(`ALTER TABLE sms_logs ADD COLUMN send_date VARCHAR(12)`);
+    if (!smsLogCols.includes('send_time')) db.exec(`ALTER TABLE sms_logs ADD COLUMN send_time VARCHAR(8)`);
+} catch (e) { console.error('[db] sms_logs columns migration error:', e.message); }
+// One-time default patterns (DISABLED, nothing sends until the owner activates them)
+try {
+    const smsSeedFlag = db.prepare(`SELECT value FROM settings WHERE key = 'sms_schedule_defaults_seeded'`).get();
+    if (!smsSeedFlag) {
+        const smsCnt = db.prepare(`SELECT COUNT(*) AS t FROM sms_schedules`).get().t;
+        if (!smsCnt) {
+            const insSms = db.prepare(`INSERT INTO sms_schedules (title, message, times, weekdays, recipient_groups, recipients, is_active) VALUES (?, ?, ?, ?, ?, ?, 0)`);
+            insSms.run('گزارش روزانه به مدیر', 'گزارش روزانه {shop} — {date_jalali} ساعت {time}\nفروشگاه در حالت عادی است. موفق باشید!', JSON.stringify(['09:00']), JSON.stringify([0, 1, 2, 3, 4, 5, 6]), JSON.stringify(['admin']), '[]');
+            insSms.run('خبر فروش ویژه پایان هفته', 'فروش ویژهٔ پایان هفته در {shop} آغاز شد!\nتا {time} فرصت دارید سفارش خود را ثبت کنید.', JSON.stringify(['17:00']), JSON.stringify([4]), JSON.stringify(['customers']), '[]');
+            console.log('[db] migrated: seeded default sms_schedules patterns (2, غیرفعال)');
+        }
+        try { db.prepare(`INSERT INTO settings (key, value) VALUES ('sms_schedule_defaults_seeded', '1')`).run(); } catch (e) { /* concurrent boot */ }
+    }
+} catch (e) { console.error('[db] sms defaults seed error:', e.message); }
 // ===== Round 2 (2026-11-03): undo for «تغییر گروهی قیمت» =====
 // Every bulk price change stores the before/after prices of the affected
 // products, so the LAST change can be reverted from the admin panel.
@@ -232,7 +301,7 @@ try {
 // Back-fill: rows created by OTP auto-registration used a placeholder e-mail.
 try {
     db.prepare(`UPDATE users SET password_set = 0
-                WHERE password_set IS NULL OR (password_set = 1 AND email LIKE '%@phone.netcorepro.ir')`).run();
+                WHERE password_set IS NULL OR (password_set = 1 AND email LIKE '%@phone.sarvstyle.ir')`).run();
 }
 catch (e) { console.error('[db] password_set backfill error:', e.message); }
 // Helpful indexes for sorting/filtering (idempotent)
@@ -264,12 +333,12 @@ function ensureBlockSection(page, section, rows) {
     }
 }
 ensureBlockSection('home', 'side_banner', [
-    { icon: 'fa-ethernet', title: 'کابل و پسیو', description: 'Cat6 تمام مس', href: '/products?category=passive', image: '/static/images/banner-side-1-cable.jpg' },
-    { icon: 'fa-box', title: 'باکس CamBox', description: 'تا ۳۵٪ تخفیف', href: '/products?category=ebox', image: '/static/images/banner-side-2-ebox.jpg' },
+    { icon: 'fa-shirt', title: 'کالکشن زنانه', description: 'استایل پاییزی', href: '/products?category=women', image: '/static/images/fx-banner-side-1.jpg' },
+    { icon: 'fa-fire', title: 'حراج پایان فصل', description: 'تا ۴۰٪ تخفیف', href: '/products?sort=discount', image: '/static/images/fx-banner-side-2.jpg' },
 ]);
 ensureBlockSection('home', 'mid_banner', [
-    { icon: 'خرید', title: 'رک ایستاده', description: 'مناسب دیتاسنتر', href: '/products?category=standing-racks', image: '/static/images/banner-mid-1-rack.jpg' },
-    { icon: 'خرید', title: 'مودم و روتر', description: '4G LTE و بی‌سیم', href: '/products?category=routers', image: '/static/images/banner-mid-2-router.jpg' },
+    { icon: 'مشاهده', title: 'کالکشن مردانه', description: 'بسیک‌های هر روز', href: '/products?category=men', image: '/static/images/fx-banner-mid-1.jpg' },
+    { icon: 'مشاهده', title: 'کیف و اکسسوری', description: 'جزئیاتی که استایل را کامل می‌کند', href: '/products?category=accessories', image: '/static/images/fx-banner-mid-2.jpg' },
 ]);
 
 // ===== Data migration: backfill images for home-page sections on older DBs =====
@@ -294,43 +363,44 @@ try {
         : db.prepare(`PRAGMA table_info(categories)`).all()).some((c) => c.name === 'image');
     if (hasImageCol) {
         ensureImagesByMatch(`UPDATE categories SET image = ? WHERE slug = ? AND (image IS NULL OR image = '')`, [
-            { key: 'rack-accessories', image: '/static/images/cat-rack-accessories.jpg' },
-            { key: 'switches', image: '/static/images/cat-switches.jpg' },
-            { key: 'amad-racks', image: '/static/images/cat-amad-racks.jpg' },
-            { key: 'wall-racks', image: '/static/images/cat-wall-racks.jpg' },
-            { key: 'standing-racks', image: '/static/images/cat-standing-racks.jpg' },
-            { key: 'passive', image: '/static/images/cat-passive.jpg' },
-            { key: 'ebox', image: '/static/images/cat-ebox.jpg' },
-            { key: 'adapters', image: '/static/images/cat-adapters.jpg' },
-            { key: 'routers', image: '/static/images/cat-routers.jpg' },
+            { key: 'women', image: '/static/images/fx-p-mantle-navy.jpg' },
+            { key: 'dresses', image: '/static/images/fx-p-dress-black.jpg' },
+            { key: 'tops', image: '/static/images/fx-p-blouse-white.jpg' },
+            { key: 'men', image: '/static/images/fx-p-shirt-blue.jpg' },
+            { key: 'tshirts', image: '/static/images/fx-p-tshirt-white.jpg' },
+            { key: 'pants', image: '/static/images/fx-p-jeans-indigo.jpg' },
+            { key: 'hoodies', image: '/static/images/fx-p-hoodie-black.jpg' },
+            { key: 'shoes', image: '/static/images/fx-p-sneakers-white.jpg' },
+            { key: 'accessories', image: '/static/images/fx-p-bag-black.jpg' },
         ]);
     }
 }
 catch (e) { console.error('[db] category image migration error:', e.message); }
 // Side/mid banners: fill rows that have no image yet, matched by title
 ensureImagesByMatch(`UPDATE site_blocks SET image = ? WHERE section = 'side_banner' AND title = ? AND (image IS NULL OR image = '')`, [
-    { key: 'کابل و پسیو', image: '/static/images/banner-side-1-cable.jpg' },
-    { key: 'باکس CamBox', image: '/static/images/banner-side-2-ebox.jpg' },
+    { key: 'کالکشن زنانه', image: '/static/images/fx-banner-side-1.jpg' },
+    { key: 'حراج پایان فصل', image: '/static/images/fx-banner-side-2.jpg' },
 ]);
 ensureImagesByMatch(`UPDATE site_blocks SET image = ? WHERE section = 'mid_banner' AND title = ? AND (image IS NULL OR image = '')`, [
-    { key: 'رک ایستاده', image: '/static/images/banner-mid-1-rack.jpg' },
-    { key: 'مودم و روتر', image: '/static/images/banner-mid-2-router.jpg' },
+    { key: 'کالکشن مردانه', image: '/static/images/fx-banner-mid-1.jpg' },
+    { key: 'کیف و اکسسوری', image: '/static/images/fx-banner-mid-2.jpg' },
 ]);
 // Hero slides: replace the old single duplicated image with distinct images, matched by title
-ensureImagesByMatch(`UPDATE site_blocks SET image = ? WHERE section = 'hero' AND title = ? AND (image IS NULL OR image = '' OR image = '/static/images/hero-legrand.jpg')`, [
-    { key: 'تجهیزات شبکه لگراند', image: '/static/images/hero-1-datacenter.jpg' },
-    { key: 'رک و متعلقات آماد سیستم', image: '/static/images/hero-3-rack.jpg' },
-    { key: 'سوییچ و روتر شبکه', image: '/static/images/hero-2-cabling.jpg' },
+ensureImagesByMatch(`UPDATE site_blocks SET image = ? WHERE section = 'hero' AND title = ? AND (image IS NULL OR image = '' OR image = '/static/images/fx-hero-1.jpg')`, [
+    { key: 'کالکشن پاییز و زمستان', image: '/static/images/fx-hero-1.jpg' },
+    { key: 'بسیک‌های مردانه', image: '/static/images/fx-hero-2.jpg' },
+    { key: 'استایل هفته', image: '/static/images/fx-hero-3.jpg' },
 ]);
 
 // ===== 2026-11-17: Torob & SEO auto-fix for raw IP site_url =====
-// Previously settings.site_url had `http://185.250.249.187:8090`, which broke canonical URLs
-// and caused Torob crawler to reject product URLs as cross-domain! Auto-upgrade raw IP to https://radys.ir.
+// Previously settings.site_url had a raw IP value, which broke canonical URLs
+// and caused price-comparison crawlers to reject product URLs as cross-domain!
+// Auto-upgrade raw IP to https://sarvstyle.ir (SARV fashion store).
 try {
     const curUrl = db.prepare(`SELECT value FROM settings WHERE key = 'site_url'`).get();
     if (curUrl && curUrl.value && /^https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?/i.test(String(curUrl.value).trim())) {
-        db.prepare(`UPDATE settings SET value = 'https://radys.ir' WHERE key = 'site_url'`).run();
-        console.log('[db] migrated settings.site_url from raw IP to https://radys.ir');
+        db.prepare(`UPDATE settings SET value = 'https://sarvstyle.ir' WHERE key = 'site_url'`).run();
+        console.log('[db] migrated settings.site_url from raw IP to https://sarvstyle.ir');
     }
 } catch (e) { console.error('[db] site_url migration warning:', e.message); }
 

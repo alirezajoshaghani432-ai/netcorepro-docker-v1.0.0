@@ -12,7 +12,7 @@ try {
     }
 }
 catch (e) { /* tables may not exist yet — proceed with seeding */ }
-console.log('🌱 Seeding رادیس database...');
+console.log('🌱 Seeding سِرو (SARV) fashion database...');
 const IS_MYSQL = (process.env.DB_TYPE || 'mysql').toLowerCase() === 'mysql';
 // Reset autoincrement counters BEFORE the transaction (FKs are off only during clear)
 if (IS_MYSQL) {
@@ -38,6 +38,7 @@ db.exec(`
   DELETE FROM settings;
   DELETE FROM site_blocks;
   DELETE FROM site_pages;
+  DELETE FROM uploaded_files;
 `);
 if (IS_MYSQL) {
     for (const t of ['activity_logs', 'ticket_replies', 'tickets', 'order_items', 'orders', 'comments', 'posts', 'messages', 'newsletter_subscribers', 'products', 'brands', 'categories', 'users', 'site_blocks', 'site_pages']) {
@@ -54,178 +55,270 @@ const tx = db.transaction(() => {
     const adminPass = bcrypt.hashSync('admin123', 10);
     const customerPass = bcrypt.hashSync('123456', 10);
     db.prepare(`INSERT INTO users (email, password, full_name, phone, role, company, address, city)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run('admin@netcorepro.ir', adminPass, 'مدیر سیستم', '025-37165', 'admin', 'رادیس', 'قم، خیابان آذر', 'قم');
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run('admin@sarvstyle.ir', adminPass, 'مدیر فروشگاه سِرو', '021-91009100', 'admin', 'سِرو', 'تهران، خیابان ولیعصر، برج آفتاب', 'تهران');
     db.prepare(`INSERT INTO users (email, password, full_name, phone, role, company, address, city)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run('customer@example.com', customerPass, 'مشتری نمونه', '09121234567', 'customer', 'شرکت تست', 'تهران، خیابان آزادی', 'تهران');
-    // Categories — matching the storefront catalog
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run('customer@example.com', customerPass, 'مشتری نمونه', '09121234567', 'customer', '', 'تهران، خیابان آزادی، کوچه بهار، پلاک ۱۲', 'تهران');
+    // ================================================================
+    // Categories — SARV fashion catalog (parents + children)
+    // ================================================================
     const cats = [
-        { name: 'متعلقات رک', slug: 'rack-accessories', icon: 'fa-screwdriver-wrench', desc: 'پیچ، فن، پنل و متعلقات رک', img: '/static/images/cat-rack-accessories.jpg' },
-        { name: 'سوییچ شبکه', slug: 'switches', icon: 'fa-network-wired', desc: 'سوییچ‌های مدیریتی و غیرمدیریتی', img: '/static/images/cat-switches.jpg' },
-        { name: 'رک های آماد سیستم', slug: 'amad-racks', icon: 'fa-server', desc: 'رک‌های آماد سیستم', img: '/static/images/cat-amad-racks.jpg' },
-        { name: 'رک دیواری آماد سیستم', slug: 'wall-racks', icon: 'fa-box-archive', desc: 'رک‌های دیواری', img: '/static/images/cat-wall-racks.jpg' },
-        { name: 'رک ایستاده آماد سیستم', slug: 'standing-racks', icon: 'fa-warehouse', desc: 'رک‌های ایستاده', img: '/static/images/cat-standing-racks.jpg' },
-        { name: 'تجهیزات پسیو', slug: 'passive', icon: 'fa-ethernet', desc: 'کابل، پچ پنل و کیستون', img: '/static/images/cat-passive.jpg' },
-        { name: 'ای باکس', slug: 'ebox', icon: 'fa-box', desc: 'باکس و جعبه تقسیم', img: '/static/images/cat-ebox.jpg' },
-        { name: 'آداپتور', slug: 'adapters', icon: 'fa-plug', desc: 'آداپتورهای برق', img: '/static/images/cat-adapters.jpg' },
-        { name: 'روتر و مودم', slug: 'routers', icon: 'fa-wifi', desc: 'روتر و مودم بی‌سیم', img: '/static/images/cat-routers.jpg' }
+        { name: 'زنانه', slug: 'women', icon: 'fa-shirt', desc: 'مانتو، پیراهن، بلوز و پالتو زنانه با طراحی مینیمال و پارچهٔ درجه‌یک', img: '/static/images/fx-p-mantle-navy.jpg', parent: null },
+        { name: 'مانتو و پیراهن', slug: 'dresses', icon: 'fa-person-dress', desc: 'مانتوی روزمره و پیراهن‌های مجلسی، از کژوال تا فرم', img: '/static/images/fx-p-dress-black.jpg', parent: 'women' },
+        { name: 'بلوز، شومیز و دامن', slug: 'tops', icon: 'fa-vest', desc: 'شومیز و بلوزهای کلاسیک و دامن‌های حساب‌شده برای هر فصل', img: '/static/images/fx-p-blouse-white.jpg', parent: 'women' },
+        { name: 'مردانه', slug: 'men', icon: 'fa-user-tie', desc: 'تی‌شرت، پیراهن، شلوار، هودی و پالتو مردانه با فرم‌های تمیز', img: '/static/images/fx-p-shirt-blue.jpg', parent: null },
+        { name: 'تی‌شرت و پیراهن', slug: 'tshirts', icon: 'fa-shirt', desc: 'بسیک‌های نخی و پیراهن‌های رسمی و نیمه‌رسمی', img: '/static/images/fx-p-tshirt-white.jpg', parent: 'men' },
+        { name: 'شلوار و جین', slug: 'pants', icon: 'fa-vest-patches', desc: 'جین راحتی و شلوارهای پارچه‌ای با فرم استاندارد', img: '/static/images/fx-p-jeans-indigo.jpg', parent: 'men' },
+        { name: 'هودی و سویشرت', slug: 'hoodies', icon: 'fa-mitten', desc: 'هودی و سویشرت‌های پنبه‌ای گرم برای روزهای سرد', img: '/static/images/fx-p-hoodie-black.jpg', parent: 'men' },
+        { name: 'کفش', slug: 'shoes', icon: 'fa-shoe-prints', desc: 'کتانی مینیمال و بوت چرم؛ پایه‌ی هر استایل خوب', img: '/static/images/fx-p-sneakers-white.jpg', parent: null },
+        { name: 'کیف و اکسسوری', slug: 'accessories', icon: 'fa-bag-shopping', desc: 'کیف چرم، شال، کمربند و جزئیاتی که استایل را کامل می‌کنند', img: '/static/images/fx-p-bag-black.jpg', parent: null },
     ];
-    const insertCat = db.prepare(`INSERT INTO categories (name, slug, icon, description, sort_order, image) VALUES (?, ?, ?, ?, ?, ?)`);
-    cats.forEach((c, i) => insertCat.run(c.name, c.slug, c.icon, c.desc, i, c.img || null));
-    // Brands — from the storefront
+    const idBySlug = {};
+    const insertCat = db.prepare(`INSERT INTO categories (name, slug, icon, description, parent_id, sort_order, image) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    // insert roots first, then children (parent lookup by slug)
+    for (const c of cats.filter(c => !c.parent)) idBySlug[c.slug] = insertCat.run(c.name, c.slug, c.icon, c.desc, null, cats.filter(x => !x.parent).findIndex(x => x.slug === c.slug), c.img).lastInsertRowid;
+    for (const c of cats.filter(c => c.parent)) idBySlug[c.slug] = insertCat.run(c.name, c.slug, c.icon, c.desc, idBySlug[c.parent], 0, c.img).lastInsertRowid;
+    // ================================================================
+    // Brands — SARV in-house lines
+    // ================================================================
     const brands = [
-        { name: 'Legrand', slug: 'legrand' },
-        { name: 'Mercusys', slug: 'mercusys' },
-        { name: 'neterbit', slug: 'neterbit' },
-        { name: 'TP-Link', slug: 'tp-link' },
-        { name: 'D-Link', slug: 'd-link' },
-        { name: 'Tenda', slug: 'tenda' },
-        { name: 'VTOOLS', slug: 'vtools' },
-        { name: 'لکسوس', slug: 'lexus' },
-        { name: 'آماد سیستم', slug: 'amad-system' }
+        { name: 'سِرو بیسیک', slug: 'sarv-basic' },
+        { name: 'دیبا', slug: 'diba' },
+        { name: 'ماهور', slug: 'mahour' },
+        { name: 'ترمه', slug: 'termeh' },
+        { name: 'آویژه', slug: 'avijeh' },
+        { name: 'زرین‌تار', slug: 'zarrintar' },
     ];
     const insertBrand = db.prepare(`INSERT INTO brands (name, slug) VALUES (?, ?)`);
-    brands.forEach(b => insertBrand.run(b.name, b.slug));
-    // Products — toman prices, fa numerals shown via formatPrice. views = sold count.
-    // cat/brand are 1-based ids matching arrays above.
+    brands.forEach(b => idBySlug['b:' + b.slug] = insertBrand.run(b.name, b.slug).lastInsertRowid);
+    const B = s => idBySlug['b:' + s];
+    const C = s => idBySlug[s];
+    // ================================================================
+    // Products — toman prices, fa numerals shown via formatPrice.
+    // sizes: JSON array of size labels | colors: JSON [{name,hex}]
+    // ================================================================
+    const SZ_CL = JSON.stringify(['S', 'M', 'L', 'XL', 'XXL']);
+    const SZ_PN = JSON.stringify(['30', '32', '34', '36', '38']);
+    const SZ_SH = JSON.stringify(['39', '40', '41', '42', '43']);
+    const NAVY = [{ name: 'سرمه‌ای', hex: '#1f2a44' }, { name: 'مشکی', hex: '#141414' }, { name: 'کرم', hex: '#e8e1d4' }];
+    const BLACK = [{ name: 'مشکی', hex: '#141414' }, { name: 'زغالی', hex: '#3a3a3c' }];
+    const WHITE = [{ name: 'سفید', hex: '#f7f5f0' }, { name: 'آبی روشن', hex: '#c6d4e4' }];
+    const BEIGE = [{ name: 'بژ', hex: '#d9c9ae' }, { name: 'کرم', hex: '#e8e1d4' }, { name: 'قهوه‌ای', hex: '#6b4a33' }];
     const products = [
-        // ----- Special offers (پیشنهاد لحظه‌ای) -----
-        { name: 'مودم روتر 4G LTE بی‌سیم دی لینک مدل DWR-M921', slug: 'dlink-dwr-m921', sku: 'DL-M921', cat: 9, brand: 5, price: 5300000, dprice: 4550000, stock: 9, sold: 1, image: '/static/images/prod-router-a.jpg', short: 'مودم روتر 4G LTE بی‌سیم با پشتیبانی سیم‌کارت', desc: 'مودم روتر 4G LTE دی‌لینک با امکان اتصال مستقیم سیم‌کارت و پوشش وای‌فای مناسب منزل و دفتر کار.', featured: 1 },
-        { name: 'نوار چسب برق VTOOLS', slug: 'vtools-tape', sku: 'VT-TAPE', cat: 1, brand: 7, price: 65000, dprice: 62000, stock: 300, sold: 200, image: '/static/images/prod-tape.jpg', short: 'نوار چسب برق PVC عایق دار', desc: 'نوار چسب برق PVC با کیفیت بالا، عایق مطمئن برای اتصالات برق و شبکه.', featured: 1 },
-        { name: 'پچ پنل 24 پورت لگراند Cat6 UTP وارداتی', slug: 'legrand-patch-24', sku: 'LG-PP24', cat: 6, brand: 1, price: 5250000, dprice: 5250000, stock: 12, sold: 5, image: '/static/images/prod-patchpanel-a.jpg', short: 'پچ پنل 24 پورت Cat6 UTP رک مونت', desc: 'پچ پنل 24 پورت لگراند Cat6 وارداتی مناسب رک‌های 19 اینچ.', featured: 1 },
-        { name: 'سوییچ شبکه 8 پورت تی پی لینک مدل LS-1008', slug: 'tplink-ls1008', sku: 'TP-LS1008', cat: 2, brand: 4, price: 1600000, dprice: 1500000, stock: 15, sold: 10, image: '/static/images/prod-switch8.jpg', short: 'سوییچ غیرمدیریتی 8 پورت ده/صد', desc: 'سوییچ 8 پورت تی‌پی‌لینک LS-1008 مناسب شبکه‌های کوچک و خانگی.', featured: 1 },
-        { name: 'آداپتور 12 ولت 2 آمپر لکسوس', slug: 'lexus-adapter-12-2', sku: 'LX-12-2', cat: 8, brand: 8, price: 450000, dprice: 420000, stock: 100, sold: 65, image: '/static/images/prod-adapter-a.jpg', short: 'آداپتور 12 ولت 2 آمپر', desc: 'آداپتور 12 ولت 2 آمپر لکسوس مناسب دوربین مداربسته و تجهیزات شبکه.', featured: 1 },
-        { name: 'مودم روتر 4G LTE نتربیت مدل NW-431F', slug: 'neterbit-nw431f', sku: 'NB-431F', cat: 9, brand: 3, price: 6800000, dprice: 6300000, stock: 15, sold: 6, image: '/static/images/prod-router-b.jpg', short: 'مودم روتر 4G LTE نتربیت', desc: 'مودم روتر 4G LTE نتربیت با آنتن قوی و پوشش بالا.', featured: 1 },
-        // ----- Weekly best (برترین انتخاب‌های هفته) -----
-        { name: 'رک دیواری 4 یونیت عمق 45 آماد سیستم', slug: 'amad-wall-4u', sku: 'AM-W4U', cat: 4, brand: 9, price: 6200000, dprice: 5890000, stock: 20, sold: 14, image: '/static/images/prod-rack.jpg', short: 'رک دیواری 4 یونیت عمق 45', desc: 'رک دیواری 4 یونیت آماد سیستم با درب شیشه‌ای و کیفیت ساخت بالا.', featured: 0 },
-        { name: 'سوییچ 5 پورت مرکوسیس مدل MS105', slug: 'mercusys-ms105', sku: 'MC-105', cat: 2, brand: 2, price: 1500000, dprice: 1365000, stock: 30, sold: 18, image: '/static/images/prod-switch5-a.jpg', short: 'سوییچ غیرمدیریتی 5 پورت', desc: 'سوییچ 5 پورت مرکوسیس MS105 مناسب شبکه‌های خانگی.', featured: 0 },
-        { name: 'آداپتور 12 ولت 5 آمپر دلتا', slug: 'delta-adapter-12-5', sku: 'DT-12-5', cat: 8, brand: 8, price: 620000, dprice: 620000, stock: 50, sold: 33, image: '/static/images/prod-adapter.jpg', short: 'آداپتور 12 ولت 5 آمپر', desc: 'آداپتور 12 ولت 5 آمپر دلتا با کیفیت بالا.', featured: 0 },
-        { name: 'سوییچ 5 پورت مرکوسیس مدل MS105G', slug: 'mercusys-ms105g', sku: 'MC-105G', cat: 2, brand: 2, price: 3000000, dprice: 3000000, stock: 25, sold: 12, image: '/static/images/prod-switch5-b.jpg', short: 'سوییچ گیگابیت 5 پورت', desc: 'سوییچ گیگابیت 5 پورت مرکوسیس MS105G.', featured: 0 },
-        { name: 'سوییچ 5 پورت نتربیت مدل NES-1005C', slug: 'neterbit-nes1005c', sku: 'NB-1005C', cat: 2, brand: 3, price: 1300000, dprice: 1209000, stock: 40, sold: 22, image: '/static/images/prod-switch5-c.jpg', short: 'سوییچ غیرمدیریتی 5 پورت', desc: 'سوییچ 5 پورت نتربیت NES-1005C.', featured: 0 },
-        // ----- Best sellers (پرفروش‌ترین محصولات) -----
-        { name: 'مودم روتر بی‌سیم دی لینک مدل /891', slug: 'dlink-891', sku: 'DL-891', cat: 9, brand: 5, price: 5000000, dprice: 5000000, stock: 0, sold: 80, image: '/static/images/prod-router-c.jpg', short: 'مودم روتر بی‌سیم دی لینک', desc: 'مودم روتر بی‌سیم دی‌لینک.', featured: 0 },
-        { name: 'پچ پنل 24 پورت لگراند Cat6 UTP وارداتی', slug: 'legrand-patch-24b', sku: 'LG-PP24B', cat: 6, brand: 1, price: 5200000, dprice: 5200000, stock: 10, sold: 60, image: '/static/images/prod-patchpanel.jpg', short: 'پچ پنل 24 پورت Cat6 UTP', desc: 'پچ پنل 24 پورت لگراند Cat6 وارداتی.', featured: 0 },
-        { name: 'کابل شبکه Cat6 UTP تمام مس لگراند مغزی 0.40', slug: 'legrand-cat6-cable', sku: 'LG-C6-040', cat: 6, brand: 1, price: 16775000, dprice: 16775000, stock: 25, sold: 120, image: '/static/images/prod-cat6.jpg', short: 'کابل شبکه Cat6 UTP تمام مس', desc: 'کابل شبکه Cat6 UTP تمام مس لگراند با مغزی 0.40 و کیفیت عالی.', featured: 0 },
-        { name: 'روتر تندا N300 مدل N301', slug: 'tenda-n301', sku: 'TD-N301', cat: 9, brand: 6, price: 2950000, dprice: 2950000, stock: 18, sold: 95, image: '/static/images/prod-router4g.jpg', short: 'روتر بی‌سیم N300', desc: 'روتر بی‌سیم تندا N301 با پوشش مناسب.', featured: 0 },
-        { name: 'سوییچ 5 پورت نتربیت مدل NES-1005C', slug: 'neterbit-nes1005c-b', sku: 'NB-1005C-B', cat: 2, brand: 3, price: 1209000, dprice: 1209000, stock: 40, sold: 70, image: '/static/images/prod-switch5.jpg', short: 'سوییچ 5 پورت', desc: 'سوییچ 5 پورت نتربیت.', featured: 0 },
-        { name: 'سوییچ شبکه 8 پورت تی پی لینک مدل LS-1008', slug: 'tplink-ls1008-b', sku: 'TP-LS1008-B', cat: 2, brand: 4, price: 1500000, dprice: 1500000, stock: 15, sold: 88, image: '/static/images/prod-switch8-b.jpg', short: 'سوییچ 8 پورت', desc: 'سوییچ 8 پورت تی‌پی‌لینک LS-1008.', featured: 0 },
-        // ----- Most discount (بیشترین تخفیف) — CamBox -----
-        { name: 'باکس تقسیم گرد CamBox مدل 8x8', slug: 'cambox-round-8', sku: 'CB-R8', cat: 7, brand: 9, price: 180000, dprice: 117000, stock: 200, sold: 40, image: '/static/images/prod-cambox-round8.jpg', short: 'باکس تقسیم گرد ضدآب', desc: 'باکس تقسیم گرد CamBox ضدآب مناسب دوربین مداربسته.', featured: 0 },
-        { name: 'باکس تقسیم CamBox پلاس مدل 14x14', slug: 'cambox-plus-14', sku: 'CB-P14', cat: 7, brand: 9, price: 320000, dprice: 208000, stock: 150, sold: 35, image: '/static/images/prod-cambox-plus14.jpg', short: 'باکس تقسیم بزرگ ضدآب', desc: 'باکس تقسیم CamBox پلاس 14x14 ضدآب.', featured: 0 },
-        { name: 'باکس تقسیم CamBox مدل 12x12', slug: 'cambox-12', sku: 'CB-12', cat: 7, brand: 9, price: 260000, dprice: 169000, stock: 180, sold: 28, image: '/static/images/prod-cambox-12.jpg', short: 'باکس تقسیم متوسط', desc: 'باکس تقسیم CamBox 12x12 ضدآب.', featured: 0 },
-        { name: 'باکس تقسیم CamBox مدل 10x10', slug: 'cambox-10', sku: 'CB-10', cat: 7, brand: 9, price: 220000, dprice: 143000, stock: 220, sold: 50, image: '/static/images/prod-cambox-10.jpg', short: 'باکس تقسیم کوچک', desc: 'باکس تقسیم CamBox 10x10 ضدآب.', featured: 0 },
-        { name: 'باکس تقسیم CamBox شش‌ضلعی مدل 14x14', slug: 'cambox-hex-14', sku: 'CB-H14', cat: 7, brand: 9, price: 340000, dprice: 221000, stock: 120, sold: 19, image: '/static/images/prod-cambox-hex14.jpg', short: 'باکس تقسیم شش‌ضلعی', desc: 'باکس تقسیم CamBox شش‌ضلعی 14x14.', featured: 0 },
-        { name: 'باکس تقسیم CamBox مدل 16x16', slug: 'cambox-16', sku: 'CB-16', cat: 7, brand: 9, price: 380000, dprice: 247000, stock: 90, sold: 15, image: '/static/images/prod-cambox-16.jpg', short: 'باکس تقسیم بزرگ', desc: 'باکس تقسیم CamBox 16x16 ضدآب.', featured: 0 }
+        // ----- Featured / sale (کالکشن‌های ویژه) -----
+        { name: 'مانتو کرپ بلند سرمه‌ای دیبا', slug: 'diba-navy-crepe-mantle', sku: 'SV-DN-101', cat: 'dresses', brand: 'diba', price: 2850000, dprice: 2398000, stock: 14, sold: 26, image: '/static/images/fx-p-mantle-navy.jpg', sizes: SZ_CL, colors: NAVY, featured: 1,
+          short: 'مانتوی بلند جلوباز با پارچهٔ کرپ نخی، مناسب محیط کار و مهمانی‌های نیمه‌رسمی',
+          desc: 'مانتوی بلند دیبا از پارچهٔ کرپ نخی درجه‌یک دوخته شده است؛ پارچه‌ای خنک، افتاده و بدون پرزدهی که فرم مانتو را حتی بعد از چند بار شست‌وشو حفظ می‌کند.\nیقهٔ هفت گشاد و دکمه‌های مخفی جلو، به این مانتو ظاهری تمیز و مینیمال داده و کمربند جدا‌شدنی امکان تنظیم فرم روی اندام را می‌دهد.\nقد این مدل برای اندام متوسط حدود ۱۳۰ سانتی‌متر است و با شلوار پارچه‌ای و جین هر دو هماهنگی خوبی دارد.\nمانتوها در بسته‌بندی مخصوص سِرو ارسال می‌شوند و تا هفت روز امکان تعویض سایز دارید.' },
+        { name: 'پیراهن مجلسی میدی ساتن مشکی ماهور', slug: 'mahour-black-satin-midi-dress', sku: 'SV-MB-201', cat: 'dresses', brand: 'mahour', price: 3480000, dprice: 2890000, stock: 9, sold: 31, image: '/static/images/fx-p-dress-black.jpg', sizes: SZ_CL, colors: BLACK, featured: 1,
+          short: 'پیراهن میدی ساتن با برش آستین بلند، انتخاب مطمئن مهمانی‌های شب',
+          desc: 'پیراهن میدی ماهور از ساتن ضخیم و مات ساخته شده که برخلاف ساتن‌های براق معمول، ظاهری لوکس و اداری دارد.\nبرش میدی تا زیر زانو، آستین بلند و یقهٔ بسته، این مدل را به گزینه‌ای محافظه‌کارانه و شیک برای مجالس رسمی تبدیل کرده است.\nپشت پیراهن زیپ نامرئی دارد و قسمت کمر با کش‌بری ظریف فرم گرفته است.\nبرای ست‌کردن، کیف و کفش مشکی یا متالیک پیشنهاد می‌شود.' },
+        { name: 'پالتو بلند کاملاش زنانه ترمه', slug: 'termeh-camel-wool-coat', sku: 'SV-TW-301', cat: 'women', brand: 'termeh', price: 5900000, dprice: 5120000, stock: 6, sold: 12, image: '/static/images/fx-p-coatw-camel.jpg', sizes: SZ_CL, colors: BEIGE, featured: 1,
+          short: 'پالتوی پشمی بلند رنگ کاملاش با آستر ساتن؛ گرم، سبک و همیشه شیک',
+          desc: 'پالتوی کاملاش ترمه از مخلوط پشم و ویسکوز بافته شده؛ ترکیبی که هم گرما را تأمین می‌کند و هم از سنگینی جلوگیری می‌کند.\nآستر ساتن سبز-تیره پوشیدن و درآوردن آن را راحت می‌کند و یقهٔ انگلیسی بزرگ، فرصت استایل با شال و روسری را می‌دهد.\nدو جیب مخفی کناری و دکمه‌های چوبی طبیعی از جزئیاتی هستند که این پالتو را از نمونه‌های مشابه متمایز می‌کنند.\nرنگ کاملاش این مدل با پالت پاییزی سِرو هماهنگ است و روی همهٔ رنگ‌های پایه می‌نشیند.' },
+        { name: 'هودی اورسایز مشکی سِرو بیسیک', slug: 'sarv-basic-black-oversize-hoodie', sku: 'SV-BH-401', cat: 'hoodies', brand: 'sarv-basic', price: 1750000, dprice: 1480000, stock: 22, sold: 64, image: '/static/images/fx-p-hoodie-black.jpg', sizes: SZ_CL, colors: BLACK, featured: 1,
+          short: 'هودی اورسایز پنبه‌ای با یقهٔ دوجداره و کتانی مقاوم؛ روزمرهٔ تمام‌فصل',
+          desc: 'هودی سِرو بیسیک از فلیس پنبه‌ای ۳۲۰ گرمی تولید شده؛ ضخیمی که گرمای قابل توجهی می‌دهد بدون آنکه حس پلاستیکی بدهد.\nفرم اورسایز با شانه‌های افتاده طراحی شده و یقهٔ دوجداره بعد از شست‌وشو تغییر شکل نمی‌دهد.\nجیب کانگورویی با دوخت تقویت‌شده و بند سینهٔ بافته، جزئیاتی هستند که در استفادهٔ روزمره به‌چشم می‌آیند.\nاین هودی با جین و کتانی سفید، راحت‌ترین ست آخر هفتهٔ شماست.' },
+        { name: 'کتانی سفید مینیمال چرم آویژه', slug: 'avijeh-white-minimal-sneakers', sku: 'SV-AS-501', cat: 'shoes', brand: 'avijeh', price: 3250000, dprice: 2790000, stock: 11, sold: 45, image: '/static/images/fx-p-sneakers-white.jpg', sizes: SZ_SH, colors: WHITE, featured: 1,
+          short: 'کتانی چرم طبیعی با کف طبی و طراحی مینیمال؛ بدون لوگو، فقط تمیزی',
+          desc: 'کتانی آویژه از چرم طبیعی گاوی با روکش ضدلک ساخته شده و کف آن از فوم طبی ریزی است که ضربه‌های پیاده‌روی طولانی را می‌گیرد.\nطراحی مینیمال و بدون لوگو، این کتانی را با هر چیزی از جین کاجوال تا شلوار پارچه‌ای هماهنگ می‌کند.\nکفی قابل‌جدا شدن به راحتی شسته می‌شود و درزبندی دوخت، آبرفت در باران سبک را تا حد زیادی مهار می‌کند.\nبرای انتخاب سایز درست، جدول راهنمای سایز صفحهٔ مجله را ببینید.' },
+        { name: 'کیف دستی چرم مشکی زرین‌تار', slug: 'zarrintar-black-leather-handbag', sku: 'SV-ZB-601', cat: 'accessories', brand: 'zarrintar', price: 3980000, dprice: 3480000, stock: 8, sold: 19, image: '/static/images/fx-p-bag-black.jpg', sizes: null, colors: BLACK, featured: 1,
+          short: 'کیف چرم طبیعی با قفل طلایی مات و بند قابل تنظیم',
+          desc: 'کیف زرین‌تار از چرم طبیعی دباغی گیاهی ساخته شده که با گذر زمان رنگی گرم‌تر و شخصیت‌دار پیدا می‌کند.\nقفل طلایی مات و بند شانه‌ای قابل تنظیم، امکان استفاده به‌صورت دستی و دوشی را هم‌زمان می‌دهد.\nداخل کیف یک جیب زیپ‌دار و دو جیب کوچک برای موبایل و کارت دارد و کف آن با پین‌های فلزی محافظ تقویت شده است.\nابعاد ۲۵×۱۸×۹ سانتی‌متر؛ برای استفادهٔ روزمره و مهمانی‌های نیمه‌رسمی.' },
+        { name: 'شومیز سفید آستین‌پفی سِرو بیسیک', slug: 'sarv-basic-white-puff-blouse', sku: 'SV-WB-701', cat: 'tops', brand: 'sarv-basic', price: 1290000, dprice: 1090000, stock: 18, sold: 38, image: '/static/images/fx-p-blouse-white.jpg', sizes: SZ_CL, colors: WHITE, featured: 1,
+          short: 'شومیز پنبه‌ای سفید با آستین‌پفی و یقهٔ ایستاده؛ پایهٔ استایل اداری',
+          desc: 'شومیز سفید سِرو بیسیک از پنبهٔ پاپلین با گرماژ مناسب دوخته شده؛ پارچه‌ای که شفاف نیست و اتوکردنش راحت است.\nآستین‌پفی جمع‌شده در مچ، به این شومیز حالتی رمانتیک ولی حساب‌شده می‌دهد و یقهٔ ایستادهٔ کوچک آن را برای محیط کار مناسب می‌کند.\nاز روی دامن پلیسه تا جین تیره، این شومیز با اکثر پایین‌تن‌ها ست می‌شود.\nقابل شست‌وشو در ماشین با برنامهٔ ملایم.' },
+        { name: 'شلوار جین استریت ایندیگو سِرو بیسیک', slug: 'sarv-basic-indigo-straight-jeans', sku: 'SV-JN-801', cat: 'pants', brand: 'sarv-basic', price: 2350000, dprice: 1990000, stock: 16, sold: 52, image: '/static/images/fx-p-jeans-indigo.jpg', sizes: SZ_PN, colors: [{ name: 'ایندیگو', hex: '#2c3a5c' }, { name: 'مشکی', hex: '#141414' }], featured: 1,
+          short: 'جین فورم استریت با دنیم سنگ‌شور؛ فرم‌پذیر و ماندگار',
+          desc: 'این جین از دنیم ۱۳ اونس سنگ‌شور تولید شده؛ دنیم ضخیمی که با هر بار پوشیدن بیشتر به فرم بدن شما می‌نشیند.\nفرم استریت با نشیمن متوسط، برای اندام‌های مختلف قابل پیش‌بینی است و کمربند باریک روی آن عالی می‌نشیند.\nدوخت‌ها با نخ مقاوم و یراق‌های فلزی ضدزنگ انجام شده است.\nسایزها بر اساس دور کمر اینچی انتخاب می‌شوند؛ برای اندازه‌گیری دقیق، راهنمای سایز را ببینید.' },
+        // ----- Weekly picks / best sellers -----
+        { name: 'مانتو جلوباز خاکستری دیبا', slug: 'diba-gray-open-mantle', sku: 'SV-DG-102', cat: 'dresses', brand: 'diba', price: 2650000, dprice: 2180000, stock: 12, sold: 21, image: '/static/images/fx-p-mantle-gray.jpg', sizes: SZ_CL, colors: BLACK,
+          short: 'مانتوی جلوباز با کمربند جداگانه و پارچهٔ کرپ ضخیم',
+          desc: 'مانتوی خاکستری دیبا با پارچهٔ کرپ ضخیم و افتاده دوخته شده و کمربند جداگانه آن امکان دو نوع استایل را می‌دهد: بسته و فرم‌دار یا باز و راحت.\nجیب‌های داخلی کاربردی و درز آستر تمیز، از جزئیاتی هستند که کیفیت دوخت را نشان می‌دهند.\nرنگ خاکستری زغالی این مدل با اکثر رنگ‌های کمد هماهنگ است.' },
+        { name: 'پیراهن کوتاه پرینت پاییزی ماهور', slug: 'mahour-autumn-print-dress', sku: 'SV-MA-202', cat: 'dresses', brand: 'mahour', price: 2150000, dprice: null, stock: 10, sold: 17, image: '/static/images/fx-p-dress-floral.jpg', sizes: SZ_CL, colors: BEIGE,
+          short: 'پیراهن کوتاه با پرینت گل پاییزی و آستین بلند',
+          desc: 'پیراهن ماهور با پرینت اختصاصی گل‌های پاییزی روی پارچهٔ ویسکوز نرم چاپ شده است؛ طرحی که در تیراژ محدود تولید می‌شود.\nکمر کش‌بری و دامن حالت‌دار، روی اندام‌های مختلف فرم خوبی می‌دهد.\nبا بوت و جاورساق پاییزی ست جذابی می‌سازد.' },
+        { name: 'بلوز کرپ بژ آویژه', slug: 'avijeh-beige-crepe-blouse', sku: 'SV-AB-702', cat: 'tops', brand: 'avijeh', price: 1450000, dprice: null, stock: 15, sold: 24, image: '/static/images/fx-p-blouse-beige.jpg', sizes: SZ_CL, colors: BEIGE,
+          short: 'بلوز کرپ بژ با فرم آزاد و مچ کشی',
+          desc: 'بلوز بژ آویژه از کرپ سبک با افت عالی ساخته شده و فرم آزاد آن برای روزهای پرکاربرد کمد مناسب است.\nمچ کشی و یقهٔ گرد ساده، امکان استایل لایه‌ای زیر پالتو را می‌دهد.\nرنگ بژ گرم این مدل در پالت پاییزی سِرو یکی از رنگ‌های پایه است.' },
+        { name: 'دامن پلیسه مشکی ماهور', slug: 'mahour-black-pleated-skirt', sku: 'SV-MK-203', cat: 'tops', brand: 'mahour', price: 1680000, dprice: 1390000, stock: 13, sold: 29, image: '/static/images/fx-p-skirt-black.jpg', sizes: SZ_CL, colors: BLACK,
+          short: 'دامن پلیسهٔ میدی با کش کمر و چین‌های ماندگار',
+          desc: 'دامن پلیسهٔ ماهور از پارچه‌ای دوخته شده که چین‌هایش بعد از شست‌وشو به‌هم نمی‌ریزد؛ پلیسه‌ها با حرارت ثابت‌سازی شده‌اند.\nکمر کشی پشت و برش میدی، هم راحتی می‌دهد و هم رسمیت.\nبا شومیز سفید و بوت مشکی، یک ست کلاسیک می‌سازد.' },
+        { name: 'تی‌شرت سفید نخی سِرو بیسیک', slug: 'sarv-basic-white-cotton-tshirt', sku: 'SV-TW-402', cat: 'tshirts', brand: 'sarv-basic', price: 490000, dprice: 420000, stock: 40, sold: 96, image: '/static/images/fx-p-tshirt-white.jpg', sizes: SZ_CL, colors: WHITE,
+          short: 'تی‌شرت پنبهٔ ۱۰۰٪ با گرماژ ۱۸۰ و یقهٔ گرد مقاوم',
+          desc: 'تی‌شرت سفید سِرو بیسیک از پنبهٔ خالص با گرماژ ۱۸۰ بافته شده؛ ضخیم‌تر از تی‌شرت‌های معمول بازار و کاملاً بدون شفافیت.\nیقهٔ گرد با روبان داخلی تقویت شده تا بعد از شست‌وشوهای متعدد باز نشود.\nفرم ریلکس با شانهٔ درست، زیر پیراهن‌های مردانه هم قابل استفاده است.\nپیشنهاد ما: یک سایز بزرگ‌تر برای فرم اورسایز.' },
+        { name: 'تی‌شرت سرمه‌ای یقه‌گرد سِرو بیسیک', slug: 'sarv-basic-navy-cotton-tshirt', sku: 'SV-TN-403', cat: 'tshirts', brand: 'sarv-basic', price: 520000, dprice: null, stock: 35, sold: 71, image: '/static/images/fx-p-tshirt-navy.jpg', sizes: SZ_CL, colors: NAVY,
+          short: 'تی‌شرت نخی سرمه‌ای با رنگ‌ثباتی بالا',
+          desc: 'تی‌شرت سرمه‌ای سِرو بیسیک با همان پنبهٔ خالص گرماژ ۱۸۰ و رنگ‌ثباتی تاییدشده تولید می‌شود؛ رنگ سرمه‌ای بعد از شست‌وشوهای متعدد خاکستری نمی‌شود.\nفرم ریلکس و درز شانهٔ تمیز، آن را به بیسیکی قابل‌اعتماد برای هر روز هفته تبدیل می‌کند.' },
+        { name: 'پیراهن مردانه آکسفورد آبی روشن ترمه', slug: 'termeh-lightblue-oxford-shirt', sku: 'SV-TS-303', cat: 'tshirts', brand: 'termeh', price: 1150000, dprice: 980000, stock: 14, sold: 33, image: '/static/images/fx-p-shirt-blue.jpg', sizes: SZ_CL, colors: WHITE,
+          short: 'پیراهن آکسفورد با فرم رگولار و پارچهٔ نفس‌کش',
+          desc: 'پیراهن آکسفورد ترمه از بافت آکسفورد نخی با تهویهٔ طبیعی تولید شده و برای ساعت‌های طولانی محیط کار راحتی می‌دهد.\nفرم رگولار نه تنگ است و نه گشاد؛ یقهٔ کلاسیک با کنف تقویتی، با و بدون کراوات جواب می‌دهد.\nقابل استفاده به‌صورت تک و زیر پالتو.' },
+        { name: 'شلوار پارچه‌ای خاکستری زرین‌تار', slug: 'zarrintar-gray-chino-trousers', sku: 'SV-ZP-602', cat: 'pants', brand: 'zarrintar', price: 1890000, dprice: null, stock: 12, sold: 26, image: '/static/images/fx-p-pants-gray.jpg', sizes: SZ_PN, colors: BLACK,
+          short: 'شلوار چینو با فرم تیپرد و پارچهٔ ضدچین‌ومچ',
+          desc: 'شلوار خاکستری زرین‌تار از پارچهٔ چینو ضدچین‌ومچ ساخته شده؛ روز کاری کامل می‌پوشید و شکل اولیه را حفظ می‌کند.\nفرم تیپرد با نشیمن متوسط و کمر با کمربندنگهدار پهن، مناسب استایل رسمی و نیمه‌رسمی.\nجیب‌های جلو برش ایتالیایی و جیب پشت با دکمهٔ مخفی است.' },
+        { name: 'سویشرت بژ یقه‌گرد سِرو بیسیک', slug: 'sarv-basic-beige-crewneck-sweatshirt', sku: 'SV-SB-404', cat: 'hoodies', brand: 'sarv-basic', price: 1560000, dprice: null, stock: 17, sold: 28, image: '/static/images/fx-p-sweat-beige.jpg', sizes: SZ_CL, colors: BEIGE,
+          short: 'سویشرت پنبه‌ای یقه‌گرد با داخل برس‌خورده',
+          desc: 'سویشرت بژ سِرو بیسیک داخلش برس‌خورده است؛ یعنی سطح داخلی نرم و گرم است بدون آنکه بیرون لباس حالت پرزدار داشته باشد.\nیقهٔ گرد دوجداره و مچ‌ها با روبان مقاوم تولید شده‌اند.\nرنگ بژ این مدل با جین آبی و کتانی سفید ست محبوب فصل است.' },
+        { name: 'جکت جین کلاسیک آبی سِرو بیسیک', slug: 'sarv-basic-classic-denim-jacket', sku: 'SV-DJ-405', cat: 'men', brand: 'sarv-basic', price: 2890000, dprice: 2450000, stock: 10, sold: 22, image: '/static/images/fx-p-jacket-denim.jpg', sizes: SZ_CL, colors: NAVY,
+          short: 'جکت جین با دنیم سنگ‌شور و فرم کلاسیک تروکِت',
+          desc: 'جکت جین سِرو بیسیک بر اساس فرم کلاسیک تروکِت طراحی شده؛ دنیم ۱۲ اونس با کمی الاستیک برای راحتی حرکت شانه‌ها.\nدکمه‌های فلزی برنجی و دوخت دوطرفهٔ مقاوم، ماندگاری این جکت را تضمین می‌کنند.\nروی هودی و زیر پالتو قابل استفاده است؛ یک لایهٔ میانی همیشگی.' },
+        { name: 'پالتو بلند مردانه مشکی ترمه', slug: 'termeh-black-mens-overcoat', sku: 'SV-TM-304', cat: 'men', brand: 'termeh', price: 6800000, dprice: null, stock: 5, sold: 9, image: '/static/images/fx-p-coatm-black.jpg', sizes: SZ_CL, colors: BLACK,
+          short: 'پالتو پشمی بلند با یقهٔ انگلیسی و آستر کامل',
+          desc: 'پالتوی مشکی ترمه از مخلوط پشم بافته شده و آستر کامل ساتن دارد؛ بلندی فرم آن تا زیر زانو است و روی کت و شلوار هم جا می‌گیرد.\nیقهٔ انگلیسی پهن و جیب‌های مخفی دوطرفه، ظاهری رسمی و ماندگار به آن داده‌اند.\nیک سرمایه‌گذاری چندفصلی برای کمد مردانه.' },
+        { name: 'بوت چرم قهوه‌ای آویژه', slug: 'avijeh-brown-leather-boots', sku: 'SV-AB-502', cat: 'shoes', brand: 'avijeh', price: 4650000, dprice: null, stock: 0, sold: 14, image: '/static/images/fx-p-boots-brown.jpg', sizes: SZ_SH, colors: BEIGE,
+          short: 'بوت چلسی چرم طبیعی با کف دوخت‌شده',
+          desc: 'بوت چلسی آویژه از چرم طبیعی قهوه‌ای با کف دوخت‌شده (نه چسبی) تولید شده؛ همین تفاوت دوخت، عمر مفید بوت را چند برابر می‌کند.\nکش‌های کناری نرم هستند و پوشیدن آن را آسان می‌کنند و زیرهٔ لاستیکی، زمین‌های خیس را کنترل می‌کند.\nبا جین تیره و پالتو کاملاش، ست پاییزی کامل است.' },
+        { name: 'شال نخی کرم سِرو بیسیک', slug: 'sarv-basic-cream-cotton-scarf', sku: 'SV-SC-703', cat: 'accessories', brand: 'sarv-basic', price: 640000, dprice: null, stock: 0, sold: 87, image: '/static/images/fx-p-scarf-cream.jpg', sizes: null, colors: WHITE,
+          short: 'شال نخی سبک با لبهٔ دوجداره؛ مناسب همهٔ فصل‌ها',
+          desc: 'شال کرم سِرو بیسیک از نخ پنبه‌ای سبک بافته شده و ابعاد ۷۵×۱۹۰ سانتی‌متر آن، انواع بستن را ممکن می‌کند.\nلبه‌ها دوجداره دوخته شده‌اند تا بعد از شست‌وشو موج نزنند.\nرنگ کرم این شال با همهٔ پالت سِرو ست می‌شود.' },
+        { name: 'کمربند چرم مشکی زرین‌تار', slug: 'zarrintar-black-leather-belt', sku: 'SV-ZC-603', cat: 'accessories', brand: 'zarrintar', price: 890000, dprice: 750000, stock: 25, sold: 41, image: '/static/images/fx-p-belt-black.jpg', sizes: null, colors: BLACK,
+          short: 'کمربند چرم طبیعی با سگک مات ضدخش',
+          desc: 'کمربند زرین‌تار از چرم طبیعی یک‌تکه ساخته شده و سگک مات آن ضدخش است؛ عرض ۳.۵ سانتی‌متر برای شلوار پارچه‌ای و جین هر دو مناسب است.\nقابل کوتاه کردن در کوتاهی چرم با ضمانت سِرو.' },
     ];
-    const insertProduct = db.prepare(`INSERT INTO products (name, slug, sku, category_id, brand_id, price, discount_price, stock, views, image, short_description, description, featured, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`);
-    products.forEach(p => insertProduct.run(p.name, p.slug, p.sku, p.cat, p.brand, p.price, p.dprice, p.stock, p.sold || 0, p.image, p.short, p.desc, p.featured));
-    // Posts
+    const insertProduct = db.prepare(`INSERT INTO products (name, slug, sku, category_id, brand_id, price, discount_price, stock, views, image, sizes, colors, short_description, description, key_features, specs, guarantee, featured, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`);
+    products.forEach(p => {
+        const feats = JSON.stringify([
+            'پارچهٔ درجه‌یک با کنترل کیفی سِرو',
+            'دوخت تمیز و آستر کامل',
+            'امکان تعویض سایز تا ۷ روز',
+            'بسته‌بندی مخصوص برند سِرو',
+        ]);
+        const specRows = JSON.stringify([
+            { group: 'جنس و دوخت', key: 'جنس پارچه', value: p.cat === 'shoes' || p.cat === 'accessories' ? 'چرم طبیعی / پنبه' : 'پنبه، ویسکوز و کرپ (بسته به مدل)' },
+            { group: 'جنس و دوخت', key: 'نوع دوخت', value: 'دوخت صنعتی با کنترل کیفی' },
+            { group: 'سایز و فرم', key: 'سایزهای موجود', value: p.sizes ? JSON.parse(p.sizes).join('، ') : 'تک‌سایز' },
+            { group: 'سایز و فرم', key: 'فرم لباس', value: p.cat === 'hoodies' ? 'اورسایز' : 'ریگولار' },
+            { group: 'نگهداری', key: 'شست‌وشو', value: p.cat === 'shoes' ? 'تمیزکردن با دستمال نمناک' : 'ماشین لباسشویی، دمای ۳۰ درجه' },
+            { group: 'نگهداری', key: 'اتو', value: p.cat === 'shoes' ? '—' : 'دمای متوسط، از رو آستر' },
+        ]);
+        insertProduct.run(p.name, p.slug, p.sku, C(p.cat), B(p.brand), p.price, p.dprice, p.stock, p.sold, p.image, p.sizes, JSON.stringify(p.colors), p.short, p.desc, feats, specRows, 'ضمانت اصالت و کیفیت سِرو', p.featured || 0);
+    });
+    // Posts — مجله سِرو
     const posts = [
-        { title: 'راهنمای انتخاب ماژول SFP مناسب برای شبکه فیبر نوری', slug: 'sfp-module-guide', excerpt: 'تفاوت ماژول‌های سینگل‌مود و مالتی‌مود، برد و طول موج را بشناسید.', content: '<p>ماژول‌های SFP نقش مهمی در شبکه‌های فیبر نوری دارند. در این مقاله تفاوت سینگل‌مود و مالتی‌مود و نکات انتخاب را بررسی می‌کنیم.</p><h3>سینگل‌مود یا مالتی‌مود؟</h3><p>برای مسافت‌های طولانی از سینگل‌مود و برای مسافت‌های کوتاه از مالتی‌مود استفاده می‌شود.</p>', cover: '/static/images/blog1.svg', cat: 'فیبر نوری' },
-        { title: 'تفاوت WiFi 5 و WiFi 6 در شبکه‌های سازمانی', slug: 'wifi5-vs-wifi6', excerpt: 'چرا باید به WiFi 6 ارتقا دهید؟ مزایا و سناریوهای کاربردی.', content: '<p>استاندارد WiFi 6 با ظرفیت بالاتر، تأخیر کمتر و پوشش بهتر طراحی شده است.</p>', cover: '/static/images/blog2.svg', cat: 'وایرلس' },
-        { title: 'فایروال نسل جدید (NGFW) چیست و چه تفاوتی دارد؟', slug: 'ngfw-introduction', excerpt: 'قابلیت‌های IPS، کنترل اپلیکیشن و SSL Inspection را بشناسید.', content: '<p>فایروال‌های NGFW علاوه بر فیلترینگ معمولی، قابلیت‌های IPS، Application Control و SSL Inspection را دارند.</p>', cover: '/static/images/blog3.svg', cat: 'امنیت شبکه' }
+        { title: 'رنگ‌های پاییز ۱۴۰۵؛ پالت این فصل را بشناسید', slug: 'autumn-1405-color-palette', excerpt: 'از کاملاش و بژ تا سرمه‌ای و زغالی؛ با پالت رنگی این فصل، ست‌کردن را ساده کنید.', content: '<p>هر فصل یک پالت رنگی دارد و پاییز ۱۴۰۵ سالِ رنگ‌های گرم و خاکی است. اگر بخواهیم کل فصل را در پنج رنگ خلاصه کنیم، این پنج رنگ را داریم: <strong>کاملاش، بژ گرم، زغالی، سرمه‌ای و یک قرمز عمیق</strong> برای تاکید.</p><h3>قانون سه‌رنگ</h3><p>ساده‌ترین راه برای ست‌کردنِ بدون استرس، قانون سه‌رنگ است: دو رنگ پایه (مثلاً بژ و زغالی) و یک رنگ تاکیدی (مثلاً قرمز عمیق در شال یا کیف). بیشتر از این، استایل را شلوغ می‌کند.</p><h3>چطور رنگ تاکیدی را انتخاب کنیم؟</h3><p>اگر کمد شما خنثی است، هر رنگ تاکیدی جواب می‌دهد. اگر لباس‌های رنگی زیاد دارید، قرمز عمیق و خردلی امن‌ترین انتخاب‌ها هستند.</p><p>در کالکشن پاییز سِرو، همهٔ محصولات حول همین پالت طراحی شده‌اند؛ یعنی هر دو محصول از فروشگاه به‌راحتی با هم ست می‌شوند.</p>', cover: '/static/images/fx-blog-1.jpg', cat: 'استایل' },
+        { title: 'راهنمای انتخاب سایز؛ دیگر اشتباه نکنید', slug: 'size-guide-no-more-mistakes', excerpt: 'یک متر، پنج دقیقه و جدول سایز؛ با این روش دیگر سایز اشتباه سفارش نمی‌دهید.', content: '<p>بیشترین دلیل مرجوعی‌های سایز، حدس‌زدن است. با یک متر خیاطی و پنج دقیقه وقت، می‌توانید سایز درست خود را دقیق پیدا کنید.</p><h3>سه اندازهٔ اصلی</h3><p>برای بالاتنه، <strong>دور سینه</strong> را در پرترین قسمت اندازه بگیرید. برای پایین‌تنه، <strong>دور کمر</strong> در باریک‌ترین نقطه و <strong>دور باسن</strong> در پرترین قسمت. متر باید نرم و نه کشیده روی بدن باشد.</p><h3>جدول سایز سِرو</h3><p>در صفحهٔ هر محصول، جدول مشخصات شامل سایزهای موجود است. اگر بین دو سایز مردد بودید، برای فرم اورسایز سایز بزرگ‌تر و برای فرم ریگولار سایز دقیق‌تر را انتخاب کنید.</p><p>هر سفارش سِرو تا هفت روز امکان تعویض سایز دارد؛ پس با خیال راحت سفارش دهید.</p>', cover: '/static/images/fx-blog-2.jpg', cat: 'راهنمای خرید' },
+        { title: 'کمد کپسولی چیست و چطور بسازیم؟', slug: 'capsule-wardrobe-guide', excerpt: 'با بیست لباس هوشمندانه، یک ماه استایل بدون تکرار داشته باشید.', content: '<p>کمد کپسولی یعنی مجموعه‌ای کوچک از لباس‌هایی که همه با هم ست می‌شوند. نتیجه؟ صبح‌ها دیگر سرِ «امروز چی بپوشم» وقت تلف نمی‌کنید.</p><h3>شروع با بیسیک‌ها</h3><p>پایهٔ کمد کپسولی، بیسیک‌های خنثی هستند: دو تی‌شرت باکیفیت، یک شلوار جین تیره، یک شلوار پارچه‌ای، یک پیراهن آکسفورد و یک پالتو خنثی. همهٔ این‌ها باید در پالت رنگی واحدی باشند تا هر ترکیبی جواب دهد.</p><h3>لایه‌های تاکیدی</h3><p>بعد از بیسیک‌ها، دو یا سه لایهٔ تاکیدی اضافه کنید: هودی، جکت جین و یک شومیز حساب‌شده. همین بیست قطعه، بیش از سی ست متفاوت می‌سازد.</p><p>بیسیک‌های سِرو دقیقاً برای همین هدف طراحی شده‌اند: رنگ‌های هماهنگ، فرم‌های استاندارد و کیفیت ماندگار.</p>', cover: '/static/images/fx-blog-3.jpg', cat: 'سبک زندگی' },
     ];
     const insertPost = db.prepare(`INSERT INTO posts (title, slug, excerpt, content, cover_image, author_id, category, status) VALUES (?, ?, ?, ?, ?, 1, ?, 'published')`);
     posts.forEach(p => insertPost.run(p.title, p.slug, p.excerpt, p.content, p.cover, p.cat));
     // Settings
     const settings = [
-        { k: 'site_name', v: 'رادیس' },
-        { k: 'site_tagline', v: 'تجهیزات شبکه حرفه‌ای' },
-        { k: 'site_title', v: 'رادیس - فروشگاه تخصصی تجهیزات شبکه' },
-        { k: 'site_description', v: 'فروشگاه آنلاین تخصصی تجهیزات شبکه، فیبر نوری و برقی شامل سوییچ، روتر، رک، کابل و باکس' },
-        { k: 'phone', v: '۰۲۵-۳۷۱۶۵' },
+        { k: 'site_name', v: 'سِرو' },
+        { k: 'site_tagline', v: 'مد و پوشاک' },
+        { k: 'site_title', v: 'سِرو | فروشگاه آنلاین مد و پوشاک' },
+        { k: 'site_description', v: 'فروشگاه آنلاین پوشاک سِرو؛ خرید مانتو، پیراهن، بلوز، تی‌شرت، شلوار، هودی، کفش و اکسسوری با ضمانت اصالت کالا، تعویض سایز و ارسال سریع' },
+        { k: 'phone', v: '۰۲۱-۹۱۰۰۹۱۰۰' },
         { k: 'mobile', v: '۰۹۱۲-۳۴۵-۶۷۸۹' },
-        { k: 'email', v: 'info@example.com' },
-        { k: 'address', v: 'قم، خیابان آذر، طالقانی، پاساژ سعدی، طبقه همکف، پلاک ۲۸' },
-        { k: 'shipping_cost', v: '500000' },
+        { k: 'email', v: 'hello@sarvstyle.ir' },
+        { k: 'address', v: 'تهران، خیابان ولیعصر، نرسیده به پارک ساعی، برج آفتاب، طبقهٔ دوم، واحد ۱۲' },
+        { k: 'shipping_cost', v: '68000' },
         { k: 'currency', v: 'تومان' },
-        { k: 'footer_about', v: 'رادیس مرجع تخصصی فروش تجهیزات شبکه، فیبر نوری و برقی برای کسب‌وکارها و سازمان‌ها. ما تامین تجهیزات اصلی با گارانتی معتبر را تضمین می‌کنیم.' },
-        { k: 'og_image', v: '/static/images/og-default.svg' },
-        { k: 'instagram', v: 'https://instagram.com/radis' },
-        { k: 'telegram', v: 'https://t.me/radis' },
-        { k: 'whatsapp', v: '+989121234567' }
+        { k: 'footer_about', v: 'سِرو برند پوشاک ایرانی است که با تمرکز بر پارچهٔ درجه‌یک، دوخت تمیز و طراحی مینیمال، لباس‌های هر روز و مجلسی را برای خانم‌ها و آقایان تولید می‌کند. هر محصول پیش از ارسال کنترل کیفی می‌شود.' },
+        { k: 'og_image', v: '/static/images/og-default.png' },
+        { k: 'instagram', v: 'https://instagram.com/sarv.style' },
+        { k: 'telegram', v: 'https://t.me/sarv_style' },
+        { k: 'whatsapp', v: '+989121234567' },
+        { k: 'stat_years', v: '12' },
+        { k: 'stat_customers', v: '48000' },
+        { k: 'stat_projects', v: '32000' }
     ];
     const insertSetting = db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?)`);
     settings.forEach(s => insertSetting.run(s.k, s.v));
-    // ----- Site content blocks (was hardcoded in views) -----
+    // ----- Site content blocks (editable from admin) -----
     const insertBlock = db.prepare(`INSERT INTO site_blocks (page, section, icon, image, title, description, href, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`);
-    // Home → hero slider (editable from admin: icon = CTA label, image = slide image, description = subtitle)
+    // Home → hero slider
     [
-        { img: '/static/images/hero-1-datacenter.jpg', title: 'تجهیزات شبکه لگراند',    sub: 'اورجینال با گارانتی اصالت کالا',        cta: 'مشاهده محصولات', href: '/products' },
-        { img: '/static/images/hero-3-rack.jpg', title: 'رک و متعلقات آماد سیستم', sub: 'رک ایستاده و دیواری با بهترین قیمت',     cta: 'خرید رک',        href: '/products?category=amad-racks' },
-        { img: '/static/images/hero-2-cabling.jpg', title: 'سوییچ و روتر شبکه',       sub: 'برندهای معتبر، ارسال سریع',            cta: 'مشاهده',         href: '/products?category=switches' }
+        { img: '/static/images/fx-hero-1.jpg', title: 'کالکشن پاییز و زمستان سِرو', sub: 'پالت گرم کاملاش و بژ؛ استایلی که ماندگار است', cta: 'مشاهدهٔ کالکشن', href: '/products?category=women' },
+        { img: '/static/images/fx-hero-2.jpg', title: 'بسیک‌های مردانه سِرو', sub: 'تی‌شرت، پیراهن و پالتو با فرم‌های استاندارد', cta: 'خرید مردانه', href: '/products?category=men' },
+        { img: '/static/images/fx-hero-3.jpg', title: 'حراج پایان فصل', sub: 'تا ۴۰٪ تخفیف روی منتخب کالکشن‌ها', cta: 'دیدن تخفیف‌ها', href: '/products?sort=discount' },
     ].forEach((s, i) => insertBlock.run('home', 'hero', s.cta, s.img, s.title, s.sub, s.href, i));
-    // Home → side banners (next to hero) — icon = FontAwesome class, image = optional bg, title = main label, description = small label
+    // Home → side banners
     [
-        { icon: 'fa-ethernet', title: 'کابل و پسیو',  sub: 'Cat6 تمام مس',  href: '/products?category=passive', img: '/static/images/banner-side-1-cable.jpg' },
-        { icon: 'fa-box',      title: 'باکس CamBox',  sub: 'تا ۳۵٪ تخفیف',  href: '/products?category=ebox',    img: '/static/images/banner-side-2-ebox.jpg' }
+        { icon: 'fa-shirt', title: 'کالکشن زنانه', sub: 'استایل پاییزی', href: '/products?category=women', img: '/static/images/fx-banner-side-1.jpg' },
+        { icon: 'fa-fire', title: 'حراج پایان فصل', sub: 'تا ۴۰٪ تخفیف', href: '/products?sort=discount', img: '/static/images/fx-banner-side-2.jpg' },
     ].forEach((s, i) => insertBlock.run('home', 'side_banner', s.icon, s.img || null, s.title, s.sub, s.href, i));
-    // Home → mid banners (between product rows) — icon = CTA label, image = optional bg
+    // Home → mid banners
     [
-        { cta: 'خرید', title: 'رک ایستاده',  sub: 'مناسب دیتاسنتر',   href: '/products?category=standing-racks', img: '/static/images/banner-mid-1-rack.jpg' },
-        { cta: 'خرید', title: 'مودم و روتر', sub: '4G LTE و بی‌سیم',  href: '/products?category=routers',        img: '/static/images/banner-mid-2-router.jpg' }
+        { cta: 'مشاهده', title: 'کالکشن مردانه', sub: 'بسیک‌های هر روز', href: '/products?category=men', img: '/static/images/fx-banner-mid-1.jpg' },
+        { cta: 'مشاهده', title: 'کیف و اکسسوری', sub: 'جزئیاتی که استایل را کامل می‌کند', href: '/products?category=accessories', img: '/static/images/fx-banner-mid-2.jpg' },
     ].forEach((s, i) => insertBlock.run('home', 'mid_banner', s.cta, s.img || null, s.title, s.sub, s.href, i));
     // Home → features
     [
-        { icon: 'fa-shipping-fast', title: 'ارسال سریع',     desc: 'ارسال به سراسر کشور در کمترین زمان' },
-        { icon: 'fa-shield-halved', title: 'گارانتی اصالت',  desc: 'تضمین اصالت کالا از برندهای مطرح' },
-        { icon: 'fa-headset',       title: 'پشتیبانی فنی',   desc: 'مشاوره تخصصی رایگان قبل و بعد از خرید' },
-        { icon: 'fa-credit-card',   title: 'پرداخت امن',     desc: 'درگاه‌های پرداخت معتبر و رمزنگاری شده' }
+        { icon: 'fa-truck-fast', title: 'ارسال سریع', desc: 'رایگان برای خرید بالای ۳ میلیون تومان' },
+        { icon: 'fa-shield-halved', title: 'ضمانت اصالت', desc: 'کنترل کیفی تک‌به‌تک محصولات' },
+        { icon: 'fa-rotate-left', title: '۷ روز تعویض سایز', desc: 'تغییر سایز بدون دغدغه' },
+        { icon: 'fa-credit-card', title: 'پرداخت امن', desc: 'درگاه معتبر و کارت‌به‌کارت' },
     ].forEach((f, i) => insertBlock.run('home', 'features', f.icon, null, f.title, f.desc, null, i));
-    // About → why us list
+    // About → why us
     [
-        { icon: 'fa-check', title: 'تضمین اصالت کالا', desc: '' },
-        { icon: 'fa-check', title: 'گارانتی معتبر و خدمات پس از فروش', desc: '' },
-        { icon: 'fa-check', title: 'مشاوره فنی رایگان', desc: '' },
-        { icon: 'fa-check', title: 'ارسال سریع به سراسر کشور', desc: '' },
-        { icon: 'fa-check', title: 'قیمت‌گذاری شفاف و رقابتی', desc: '' }
+        { icon: 'fa-check', title: 'پارچهٔ درجه‌یک با تامین‌کنندگان ثابت', desc: '' },
+        { icon: 'fa-check', title: 'کنترل کیفی تک‌به‌تک پیش از ارسال', desc: '' },
+        { icon: 'fa-check', title: 'طراحی مینیمال و ماندگار، نه مدِ یک‌ماهه', desc: '' },
+        { icon: 'fa-check', title: 'تعویض سایز آسان تا ۷ روز', desc: '' },
+        { icon: 'fa-check', title: 'بسته‌بندی شکیل و ارسال سریع به سراسر کشور', desc: '' },
     ].forEach((f, i) => insertBlock.run('about', 'why_us', f.icon, null, f.title, f.desc, null, i));
     // Footer → quick links
     [
-        { title: 'محصولات',         href: '/products' },
-        { title: 'دسته‌بندی‌ها',   href: '/categories' },
-        { title: 'مقالات',           href: '/blog' },
-        { title: 'درباره ما',       href: '/about' },
-        { title: 'تماس با ما',       href: '/contact' }
+        { title: 'تازه‌ترین‌ها', href: '/products?sort=newest' },
+        { title: 'پرفروش‌ها', href: '/products?sort=popular' },
+        { title: 'حراج پایان فصل', href: '/products?sort=discount' },
+        { title: 'مجلهٔ سِرو', href: '/blog' },
+        { title: 'دربارهٔ ما', href: '/about' },
     ].forEach((f, i) => insertBlock.run('footer', 'quick_links', null, null, f.title, null, f.href, i));
-
-    // ----- Site page sections (rich content) -----
+    // Instagram grid (home)
+    [
+        { img: '/static/images/fx-p-dress-black.jpg' },
+        { img: '/static/images/fx-p-sneakers-white.jpg' },
+        { img: '/static/images/fx-p-coatw-camel.jpg' },
+        { img: '/static/images/fx-p-hoodie-black.jpg' },
+        { img: '/static/images/fx-p-bag-black.jpg' },
+        { img: '/static/images/fx-p-tshirt-white.jpg' },
+    ].forEach((s, i) => insertBlock.run('home', 'instagram', null, s.img, 'استایل سِرو', '@sarv.style', 'https://instagram.com/sarv.style', i));
+    // ----- Site pages (rich content) -----
     const insertPage = db.prepare(`INSERT INTO site_pages (page, section, title, subtitle, body, is_active) VALUES (?, ?, ?, ?, ?, 1)`);
     insertPage.run('home', 'hero',
-        'راهکار <span class="gradient-text">تجهیزات شبکه</span><br>برای کسب‌وکار شما',
-        'از سوییچ و روتر تا فایروال و اکسس‌پوینت، تمام نیازهای زیرساختی شبکه شما در یک‌جا.',
+        'استایل تو، <span class="accent-text">امضای سِرو</span>',
+        'از بیسیک‌های هر روز تا لباس‌های حساب‌شدهٔ مهمانی؛ همهٔ آنچه کمد شما لازم دارد.',
         null);
     insertPage.run('about', 'intro',
-        'درباره رادیس',
-        'فروشگاه تخصصی B2B تجهیزات شبکه',
-        '<p>رادیس یک فروشگاه آنلاین تخصصی B2B در زمینه تجهیزات شبکه است که هدف آن ارائه راهکارهای زیرساختی شبکه برای سازمان‌ها، کسب‌وکارها و متخصصان IT می‌باشد.</p>');
+        'داستان سِرو',
+        'برند پوشاک ایرانی با تمرکز بر کیفیت و مینیمالیسم',
+        '<p>سِرو در سال ۱۳۹۳ با یک ایدهٔ ساده شروع شد: لباسی بسازیم که آدم‌ها سال‌ها بپوشند، نه یک فصل. در بازار شلوغ پوشاک، بیشتر برندها یا روی قیمت وسوسه می‌شوند یا روی طرح‌های زودگذر؛ ما مسیر سوم را انتخاب کردیم: <strong>پارچهٔ درجه‌یک، دوخت تمیز و طراحی مینیمال</strong>.</p><p>کارگاه ما در تهران از روز اول با تامین‌کنندگان ثابت پارچه کار می‌کند و هر محصول پیش از بسته‌بندی، تک‌به‌تک کنترل کیفی می‌شود. همین سخت‌گیری است که مشتری‌های سِرو را به مشتری‌های همیشگی تبدیل کرده است.</p>');
     insertPage.run('about', 'mission',
-        'ماموریت ما',
+        'فلسفهٔ طراحی ما',
         null,
-        '<p>عرضه تجهیزات اصلی و گارانتی‌دار از برندهای مطرح جهان نظیر Cisco، Mikrotik، HP، Juniper، Fortinet و Ubiquiti همراه با مشاوره فنی تخصصی.</p>');
+        '<p>ما معتقدیم لباس خوب سه ویژگی دارد: راحت است، بعد از ده بار شست‌وشو هم سرِ حرفش می‌ماند، و با بقیهٔ کمد شما ست می‌شود. به همین دلیل همهٔ کالکشن‌های سِرو حول یک پالت رنگی مشترک طراحی می‌شوند؛ هر دو محصول از فروشگاه، به‌راحتی کنار هم می‌نشینند.</p><p>در کنار طراحی، پاسخ‌گویی برای ما یک بخش پشتیبانی نیست؛ بخشی از محصول است. تعویض سایز تا هفت روز، مشاورهٔ استایل در شبکه‌های اجتماعی و بسته‌بندی‌ای که هدیه‌دادن را آسان می‌کند، بخشی از همان قول ما هستند.</p>');
     insertPage.run('privacy', 'body',
         'حریم خصوصی کاربران',
-        'سیاست رازداری رادیس',
-        '<h3>اطلاعات جمع‌آوری شده</h3><p>ما تنها اطلاعات لازم برای ارائه خدمات (نام، ایمیل، شماره تماس، آدرس ارسال) را دریافت می‌کنیم.</p><h3>محرمانگی</h3><p>اطلاعات کاربران به هیچ شخص ثالثی فروخته نمی‌شود و فقط برای پردازش سفارش‌ها و ارتباط با شما استفاده می‌گردد.</p>');
+        'سیاست حفظ اطلاعات در سِرو',
+        '<h3>اطلاعات جمع‌آوری‌شده</h3><p>ما تنها اطلاعاتی را دریافت می‌کنیم که برای پردازش سفارش ضروری است: نام، شماره تماس، ایمیل (اختیاری) و آدرس ارسال. اطلاعات کارت بانکی هرگز در سایت شما ثبت یا ذخیره نمی‌شود؛ پرداخت در درگاه بانکی معتبر انجام می‌گیرد.</p><h3>استفاده از اطلاعات</h3><p>اطلاعات شما فقط برای پردازش سفارش، هماهنگی ارسال و اطلاع‌رسانی‌های مرتبط با خرید استفاده می‌شود و به هیچ شخص ثالثی فروخته یا واگذار نمی‌شود.</p><h3>خبرنامه و پیامک</h3><p>عضویت در خبرنامه اختیاری است و در هر پیام می‌توانید عضویت را لغو کنید.</p>');
     insertPage.run('terms', 'body',
-        'شرایط و قوانین استفاده',
-        null,
-        '<h3>پذیرش قوانین</h3><p>با استفاده از این وب‌سایت، شما تمام قوانین زیر را پذیرفته‌اید.</p><h3>ثبت سفارش</h3><p>سفارشات پس از تایید موجودی توسط واحد فروش پردازش می‌شوند.</p><h3>گارانتی</h3><p>کلیه محصولات دارای گارانتی شرکتی هستند.</p>');
-
-    // Sample comments
-    db.prepare(`INSERT INTO comments (post_id, author_name, author_email, content, status) VALUES (1, 'علی محمدی', 'ali@example.com', 'مقاله بسیار مفیدی بود، تشکر.', 'approved')`).run();
-    db.prepare(`INSERT INTO comments (post_id, author_name, author_email, content, status) VALUES (1, 'رضا احمدی', 'reza@example.com', 'لطفا درباره سوییچ‌های لایه 3 هم بنویسید.', 'pending')`).run();
-    // Sample order
-    const orderRes = db.prepare(`INSERT INTO orders (order_number, user_id, customer_name, customer_phone, customer_email, shipping_address, shipping_city, subtotal, shipping_cost, total, status) VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run('NCP-' + Date.now().toString().slice(-8), 'مشتری نمونه', '09121234567', 'customer@example.com', 'تهران، خیابان آزادی', 'تهران', 18500000, 500000, 19000000);
-    db.prepare(`INSERT INTO order_items (order_id, product_id, product_name, product_sku, unit_price, quantity, total) VALUES (?, 2, ?, ?, ?, 1, ?)`).run(orderRes.lastInsertRowid, 'روتر میکروتیک RB4011iGS+RM', 'MKT-RB4011', 18500000, 18500000);
-    // Sample ticket
-    db.prepare(`INSERT INTO tickets (ticket_number, user_id, subject, message, status) VALUES (?, 2, ?, ?, 'open')`).run('TKT-' + Date.now().toString().slice(-6), 'سوال درباره گارانتی محصولات', 'سلام، گارانتی روتر میکروتیک چقدره؟');
-    // Sample message
-    db.prepare(`INSERT INTO messages (name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?)`).run('حسین رضایی', 'hossein@test.com', '09131111111', 'درخواست همکاری', 'علاقه‌مند به همکاری با شرکت شما هستم.');
-    // Newsletter
+        'شرایط استفاده، ارسال و بازگشت کالا',
+        'قوانین خرید از فروشگاه سِرو',
+        '<h3>پذیرش قوانین</h3><p>ثبت سفارش در فروشگاه سِرو به منزلهٔ پذیرش کامل این شرایط است.</p><h3>قیمت‌ها و موجودی</h3><p>همهٔ قیمت‌ها به تومان و شامل مالیات بر ارزش افزوده نیستند؛ مالیات در مرحلهٔ پرداخت محاسبه می‌شود. در صورت اتمام موجودی پس از ثبت سفارش، مبلغ ظرف حداکثر ۷۲ ساعت کاری بازگردانده می‌شود.</p><h3>ارسال سفارش‌ها</h3><p>سفارش‌های تهران با پیک، و سفارش‌های شهرستان با پست پیشتاز یا تیپاکس ارسال می‌شوند. هزینهٔ ارسال ۶۸٬۰۰۰ تومان است و برای خریدهای بالای ۳٬۰۰۰٬۰۰۰ تومان رایگان است. سفارش‌های تا ساعت ۱۴، همان روز پردازش می‌شوند.</p><h3>تعویض سایز و بازگشت کالا</h3><p>تا هفت روز پس از دریافت، امکان تعویض سایز یا بازگشت کالا وجود دارد؛ به شرطی که محصول استفاده نشده، پلاک‌ها جدا نشده و بسته‌بندی سالم باشد. لباس‌های زیر و شال‌های پوشیده‌شده به دلایل بهداشتی قابل بازگشت نیستند.</p><h3>ضمانت اصالت</h3><p>همهٔ محصولات سِرو تولید همین برند هستند و در صورت هرگونه ایراد دوخت، تعمیر یا تعویض رایگان انجام می‌شود.</p>');
+    // Sample comments (approved) on posts
+    db.prepare(`INSERT INTO comments (post_id, author_name, author_email, content, status) VALUES (1, 'نگار محمدی', 'negar@example.com', 'مقالهٔ پالت رنگی خیلی به من کمک کرد، ممنون از تیم سِرو.', 'approved')`).run();
+    db.prepare(`INSERT INTO comments (post_id, author_name, author_email, content, status) VALUES (2, 'سعید کریمی', 'saeed@example.com', 'لطفاً جدول سایز پالتوها هم اضافه کنید.', 'pending')`).run();
+    // Sample order (fashion)
+    const orderRes = db.prepare(`INSERT INTO orders (order_number, user_id, customer_name, customer_phone, customer_email, shipping_address, shipping_city, subtotal, shipping_cost, total, status) VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run('SRV-' + Date.now().toString().slice(-8), 'مشتری نمونه', '09121234567', 'customer@example.com', 'تهران، خیابان آزادی، کوچه بهار، پلاک ۱۲', 'تهران', 3878000, 68000, 3946000);
+    db.prepare(`INSERT INTO order_items (order_id, product_id, product_name, product_sku, variant, unit_price, quantity, total) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`).run(orderRes.lastInsertRowid, C('hoodies'), 'هودی اورسایز مشکی سِرو بیسیک', 'SV-BH-401', 'سایز: L • رنگ: مشکی', 1480000, 1480000);
+    db.prepare(`INSERT INTO order_items (order_id, product_id, product_name, product_sku, variant, unit_price, quantity, total) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`).run(orderRes.lastInsertRowid, C('tshirts') , 'تی‌شرت سفید نخی سِرو بیسیک', 'SV-TW-402', 'سایز: M • رنگ: سفید', 420000, 420000);
+    // Sample ticket / message / newsletter
+    db.prepare(`INSERT INTO tickets (ticket_number, user_id, subject, message, status) VALUES (?, 2, ?, ?, 'open')`).run('TKT-' + Date.now().toString().slice(-6), 'سوال درباره تعویض سایز', 'سلام، اگر سایز هودی تنگ باشد، مراحل تعویض چطور است؟');
+    db.prepare(`INSERT INTO messages (name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?)`).run('مریم احمدی', 'maryam@test.com', '09131111111', 'درخواست همکاری در فروش', 'سلام، من فروشگاه پوشاک در شیراز دارم و علاقه‌مند به همکاری عمده با سِرو هستم.');
     db.prepare(`INSERT INTO newsletter_subscribers (email) VALUES (?)`).run('subscriber@example.com');
 });
 tx();
-console.log('✅ Database seeded successfully!');
-console.log('   Admin: admin@netcorepro.ir / admin123');
+// Fix sample order subtotal/total to match its items (computed with code, not head math)
+try {
+    const o = db.prepare(`SELECT id FROM orders ORDER BY id DESC LIMIT 1`).get();
+    if (o) {
+        const rows = db.prepare(`SELECT unit_price, quantity FROM order_items WHERE order_id = ?`).all(o.id);
+        const subtotal = rows.reduce((s, r) => s + r.unit_price * r.quantity, 0);
+        const ship = parseInt(db.prepare(`SELECT value FROM settings WHERE key = 'shipping_cost'`).get()?.value || '68000', 10);
+        db.prepare(`UPDATE orders SET subtotal = ?, shipping_cost = ?, total = ?, tax = 0 WHERE id = ?`).run(subtotal, ship, subtotal + ship, o.id);
+    }
+}
+catch (e) { console.error('[seed] order total fix:', e.message); }
+console.log('✅ SARV fashion database seeded successfully!');
+console.log('   Admin:    admin@sarvstyle.ir / admin123');
 console.log('   Customer: customer@example.com / 123456');
 process.exit(0);

@@ -26,7 +26,8 @@ import torobApi, { wcpeApi, recordTorobLog } from './api/torob.js'; // Torob Pro
 import { resolveSiteBaseUrl, requestOriginFromHono } from './utils/helpers.js';
 import { syncPersistentUploads, localImageFilePath, readUploadedImageFromDb } from './utils/torob.js';
 import { homeLandingPage, homePage, productsPage, productPage, categoriesPage, blogListPage, blogPostPage, cartPage, checkoutPage, orderSuccessPage, loginPage, registerPage, accountPage, aboutPage, contactPage, privacyPage, termsPage, notFoundPage } from './views/site/pages.js';
-import { adminLoginPage, dashboardPage, adminProductsPage, adminOrdersPage, adminTicketsPage, adminCommentsPage, adminPostsPage, adminCategoriesPage, adminBrandsPage, adminCustomersPage, adminMessagesPage, adminNewsletterPage, adminActivityLogsPage, adminReportsPage, adminSettingsPage, adminProfilePage, adminSiteContentPage, adminBannersPage, adminHomePagesPage, adminProductOrderPage, adminPricingPage, adminNotFoundPage } from './views/admin/pages.js';
+import { adminLoginPage, dashboardPage, adminProductsPage, adminOrdersPage, adminTicketsPage, adminCommentsPage, adminPostsPage, adminCategoriesPage, adminBrandsPage, adminCustomersPage, adminMessagesPage, adminNewsletterPage, adminActivityLogsPage, adminReportsPage, adminSettingsPage, adminProfilePage, adminSiteContentPage, adminBannersPage, adminHomePagesPage, adminProductOrderPage, adminPricingPage, adminNotFoundPage, adminSmsPanelPage } from './views/admin/pages.js';
+import { startSmsScheduler } from './utils/sms-scheduler.js'; // 2026-11-28: SMS panel — scheduled sending patterns
 import { adminMenuBuilderPage } from './views/admin/menu-builder.js';
 import { catVisSql, visibleCats } from './utils/catvis.js';
 // Sync persistent ./uploads volume with ./public/static/uploads on boot so Docker rebuilds never 404 product images
@@ -312,7 +313,7 @@ app.get('/api', (c) => {
     return c.json({
         success: true,
         data: {
-            name: 'رادیس API',
+            name: 'سِرو API',
             version: '1.0.0',
             endpoints: ['/api/health', '/api/auth', '/api/products', '/api/orders', '/api/tickets', '/api/blog']
         },
@@ -477,6 +478,7 @@ app.get('/admin/customers', (c) => c.html(adminCustomersPage('customer')));
 app.get('/admin/users', (c) => c.html(adminCustomersPage('admin')));
 app.get('/admin/messages', (c) => c.html(adminMessagesPage()));
 app.get('/admin/newsletter', (c) => c.html(adminNewsletterPage()));
+app.get('/admin/sms', (c) => c.html(adminSmsPanelPage())); // 2026-11-28: پنل پیامک
 app.get('/admin/activity-logs', (c) => c.html(adminActivityLogsPage()));
 app.get('/admin/reports', (c) => c.html(adminReportsPage()));
 app.get('/admin/settings', (c) => c.html(adminSettingsPage()));
@@ -557,10 +559,12 @@ app.onError((err, c) => {
     return c.html(notFoundPage('صفحه', 500), 500);
 });
 // ===== Start =====
+// 2026-11-28: SMS panel — 30s dispatcher for scheduled sending patterns (Asia/Tehran)
+startSmsScheduler();
 const PORT = parseInt(process.env.PORT || '3000');
 const server = serve({ fetch: app.fetch, port: PORT, hostname: '0.0.0.0' }, (info) => {
-    console.log(`✅ رادیس server running on http://localhost:${info.port}`);
-    console.log(`   📦 Site:   http://localhost:${info.port}/`);
+    console.log(`✅ سِرو (SARV fashion) server running on http://localhost:${info.port}`);
+    console.log(`   👗 Site:    http://localhost:${info.port}/`);
     console.log(`   🛡️  Admin:  http://localhost:${info.port}/admin/login`);
     console.log(`   ❤️  Health: http://localhost:${info.port}/api/health`);
 });

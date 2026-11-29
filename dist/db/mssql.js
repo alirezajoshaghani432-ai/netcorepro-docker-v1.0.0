@@ -1,4 +1,4 @@
-// SQL Server driver wrapper for رادیس
+// SQL Server driver wrapper for سِرو
 // Used when DB_TYPE=mssql (Windows Server / IIS deployment)
 //
 // IMPORTANT: This module is loaded dynamically only when DB_TYPE=mssql.

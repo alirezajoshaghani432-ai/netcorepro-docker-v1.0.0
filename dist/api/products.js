@@ -62,6 +62,29 @@ products.get('/', (c) => {
         where += ` AND b.slug = ?`;
         params.push(brand);
     }
+    // ===== SARV fashion filters: price range + size + color =====
+    const minPrice = parseInt(c.req.query('min_price') || '0', 10);
+    const maxPrice = parseInt(c.req.query('max_price') || '0', 10);
+    if (Number.isFinite(minPrice) && minPrice > 0) {
+        where += ` AND COALESCE(NULLIF(p.discount_price,0), p.price) >= ?`;
+        params.push(minPrice);
+    }
+    if (Number.isFinite(maxPrice) && maxPrice > 0) {
+        where += ` AND COALESCE(NULLIF(p.discount_price,0), p.price) <= ?`;
+        params.push(maxPrice);
+    }
+    const sizeF = String(c.req.query('size') || '').trim().slice(0, 40);
+    if (sizeF) {
+        // sizes stored as JSON array — match the quoted label (works on SQLite & MySQL)
+        where += ` AND p.sizes IS NOT NULL AND p.sizes LIKE ?`;
+        params.push(`%"${sizeF.replace(/[%_"'\\]/g, '')}"%`);
+    }
+    const colorF = String(c.req.query('color') || '').trim().slice(0, 60);
+    if (colorF) {
+        // colors stored as JSON [{name,hex}] — match by Persian color name
+        where += ` AND p.colors IS NOT NULL AND p.colors LIKE ?`;
+        params.push(`%${colorF.replace(/[%_"'\\]/g, '')}%`);
+    }
     // Default: inside a category the shop owner's manual drag&drop ordering
     // (sort_order) wins with created_at as tie-breaker; the global list stays
     // newest-first (sort_order values are per-category positions).
@@ -72,6 +95,8 @@ products.get('/', (c) => {
         order = 'COALESCE(p.discount_price, p.price) DESC';
     else if (sort === 'popular')
         order = 'p.views DESC';
+    else if (sort === 'discount')
+        order = '(1.0 - COALESCE(NULLIF(p.discount_price,0), p.price) * 1.0 / p.price) DESC';
     else if (sort === 'manual')
         order = 'p.sort_order ASC, p.id ASC';
     const sql = `SELECT p.*, c.name AS category_name, c.slug AS category_slug, b.name AS brand_name, b.slug AS brand_slug

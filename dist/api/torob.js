@@ -410,7 +410,7 @@ torobApi.get('/admin/diagnostics', adminRequired, (c) => {
 /**
  * Official Torob WooCommerce Plugin (`wcpe/v1/products`) Compatibility Endpoint
  * Mounted at `/wp-json/wcpe/v1` so if Torob's panel is configured in WooCommerce mode
- * (or migrating from an older WordPress/WooCommerce installation on radys.ir),
+ * (or migrating from an older WordPress/WooCommerce installation on sarvstyle.ir),
  * `POST /wp-json/wcpe/v1/products` works seamlessly!
  */
 export const wcpeApi = new Hono();

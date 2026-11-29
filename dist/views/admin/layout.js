@@ -69,7 +69,7 @@ window.toast = window.toast || function(message){ try { console.info('[toast]', 
 
 export function adminLayout(opts, content) {
     const settings = getAllSettings();
-    const siteName = settings.site_name || 'رادیس';
+    const siteName = settings.site_name || 'سِرو';
     const path = opts.currentPath || '/admin';
     const isActive = (p) => path === p || (p !== '/admin' && path.startsWith(p));
     const link = (href, icon, label, badgeKey) => `<a href="${href}" data-path="${href}" class="sidebar-link ${isActive(href) ? 'active' : ''} flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition">
@@ -132,6 +132,7 @@ ${opts.extraHead || ''}
     ${link('/admin/tickets', 'fa-headset', 'تیکت‌ها', 'tickets_open')}
     ${link('/admin/messages', 'fa-envelope', 'پیام‌ها', 'messages_unread')}
     ${link('/admin/newsletter', 'fa-paper-plane', 'خبرنامه')}
+    ${link('/admin/sms', 'fa-comment-sms', 'پنل پیامک')}
     <div class="px-4 mt-4 mb-1 text-[11px] text-white/50 font-bold">سیستم</div>
     ${link('/admin/activity-logs', 'fa-clipboard-list', 'گزارش فعالیت‌ها')}
     ${link('/admin/reports', 'fa-chart-line', 'گزارش‌ها')}

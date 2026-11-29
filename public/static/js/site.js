@@ -1,4 +1,4 @@
-/* سِرو (SARV fashion) — public site client runtime
+/* رادیس — public site client runtime
  * Provides: window.NCPCart, window.NCPAuth, window.toast, window.formatPrice, window.formatDate
  * Used by all /* pages. Loaded at the end of <body>.
  */
@@ -65,20 +65,10 @@
     try { return new Date(d).toLocaleDateString('fa-IR'); } catch (e) { return String(d); }
   };
 
-  // -------------------- Cart (localStorage) — SARV fashion variants --------------------
-  // A cart line is one product + selected size + selected color. The composite
-  // key `pid|size|color` lets the same product exist in two variants at once.
+  // -------------------- Cart (localStorage) --------------------
   var CART_KEY = 'ncp_cart_v1';
-  function lineKey(pid, size, color) {
-    return String(pid || 0) + '|' + String(size || '') + '|' + String(color || '');
-  }
   function readCart() {
-    try {
-      var arr = JSON.parse(localStorage.getItem(CART_KEY) || '[]') || [];
-      // normalize legacy lines (no size/color fields)
-      arr.forEach(function (it) { it.size = it.size || ''; it.color = it.color || ''; });
-      return arr;
-    } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]') || []; } catch (e) { return []; }
   }
   function writeCart(arr) {
     localStorage.setItem(CART_KEY, JSON.stringify(arr));
@@ -87,7 +77,7 @@
   function updateBadge() {
     var items = readCart();
     var total = items.reduce(function (s, i) { return s + (Number(i.quantity) || 0); }, 0);
-    ['cart-count', 'cart-count-m', 'cart-count-m2'].forEach(function (id) {
+    ['cart-count', 'cart-count-m'].forEach(function (id) {
       var badge = document.getElementById(id);
       if (!badge) return;
       if (total > 0) { badge.textContent = String(total); badge.classList.remove('hidden'); }
@@ -103,56 +93,45 @@
         return s + (Number(p) || 0) * (Number(i.quantity) || 0);
       }, 0);
     },
-    add: function (product, qty, opts) {
+    add: function (product, qty) {
       qty = Number(qty) || 1;
-      opts = opts || {};
-      // S2: products without a price are never carted for 0
+      // S2: products without a price are «استعلام قیمت» — never cart them for 0
       if (!(Number(product && (product.discount_price || product.price)) > 0)) {
-        window.toast('این محصول فعلاً قابل خرید آنلاین نیست؛ با پشتیبانی تماس بگیرید', 'warning');
-        return;
-      }
-      // A product with sizes must be bought with an explicit size choice
-      var sizes = [];
-      try { sizes = JSON.parse(product.sizes || '[]') || []; } catch (e) { sizes = []; }
-      if (Array.isArray(sizes) && sizes.length && !opts.size) {
-        window.toast('لطفاً ابتدا سایز را انتخاب کنید', 'warning');
+        window.toast('قیمت این کالا استعلامی است؛ لطفاً با کارشناسان تماس بگیرید', 'warning');
         return;
       }
       var items = readCart();
-      var key = lineKey(product.id, opts.size, opts.color);
-      var existing = items.find(function (it) { return it.key === key; });
+      var pid = product.id;
+      var existing = items.find(function (it) { return it.product_id === pid; });
       if (existing) {
         existing.quantity += qty;
         if (product.stock && existing.quantity > product.stock) existing.quantity = product.stock;
       } else {
         items.push({
-          key: key,
-          product_id: product.id,
+          product_id: pid,
           slug: product.slug,
           name: product.name,
           image: product.image,
           price: Number(product.discount_price || product.price) || 0,
           discount_price: product.discount_price || null,
           quantity: qty,
-          stock: product.stock || 0,
-          size: String(opts.size || ''),
-          color: String(opts.color || '')
+          stock: product.stock || 0
         });
       }
       writeCart(items);
       window.toast('به سبد خرید افزوده شد', 'success');
     },
-    update: function (key, qty) {
+    update: function (pid, qty) {
       qty = Number(qty) || 0;
       var items = readCart();
-      var idx = items.findIndex(function (it) { return it.key === key; });
+      var idx = items.findIndex(function (it) { return it.product_id === pid; });
       if (idx < 0) return;
       if (qty < 1) { items.splice(idx, 1); }
       else { items[idx].quantity = qty; }
       writeCart(items);
     },
-    remove: function (key) {
-      var items = readCart().filter(function (it) { return it.key !== key; });
+    remove: function (pid) {
+      var items = readCart().filter(function (it) { return it.product_id !== pid; });
       writeCart(items);
     },
     clear: function () { writeCart([]); }
@@ -251,15 +230,7 @@
       var p = body.product || body;                 // <-- the actual fix
       if (!p || !p.id) { window.toast('محصول یافت نشد', 'error'); return; }
       if (Number(p.stock) <= 0) { window.toast('این محصول در حال حاضر موجود نیست', 'warning'); return; }
-      // SARV fashion: clothing/shoes need an explicit size choice -> go to PDP
-      var sizes = [];
-      try { sizes = JSON.parse(p.sizes || '[]') || []; } catch (e) { sizes = []; }
-      if (Array.isArray(sizes) && sizes.length) {
-        window.toast('برای این محصول ابتدا سایز و رنگ را انتخاب کنید', 'info');
-        location.href = '/product/' + encodeURIComponent(p.slug);
-        return;
-      }
-      window.NCPCart.add(p, 1, {});
+      window.NCPCart.add(p, 1);
     } catch (e) {
       var st = e && e.response && e.response.status;
       window.toast(st === 404 ? 'محصول یافت نشد' : 'خطا در افزودن به سبد خرید', 'error');

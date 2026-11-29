@@ -8,8 +8,8 @@ const __PROJ_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 import db from '../db/index.js';
 import { adminRequired } from '../middleware/auth.js';
 import { getAllSettings, setSetting, logActivity, friendlyDbError } from '../utils/helpers.js';
-import { sendText, sendTemplate, accountInfo, smsEnabled, SMS_MASK } from '../utils/sms.js';
-import { sendScheduleNow, tehranNow } from '../utils/sms-scheduler.js';
+import { sendText, sendTemplate, accountInfo, smsEnabled, SMS_MASK, notifyContactMessage, getSmsEvents, updateSmsEvent, getSmsEvent, fireSmsEvent, EVENT_VARS } from '../utils/sms.js';
+import { listBackups, createBackup, deleteBackup, backupFilePath } from '../utils/backup.js';
 import { generateVariantsFor } from '../utils/imggen.js';
 import { saveUploadedImageHybrid, readUploadedImageFromDb } from '../utils/torob.js';
 const misc = new Hono();
@@ -70,6 +70,8 @@ misc.post('/messages', async (c) => {
     const d = parsed.data;
     const r = db.prepare(`INSERT INTO messages (name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?)`).run(d.name, d.email || null, d.phone || null, d.subject || null, d.body);
     logActivity({ action: 'create', entity_type: 'message', entity_id: r.lastInsertRowid, ip_address: c.req.header('x-forwarded-for') || 'local' });
+    // 2026-11-26: SMS to the shop admin on every contact message (پنل پیامک → «پیام جدید فرم تماس»)
+    notifyContactMessage(d);
     return c.json({ success: true, message: 'پیام شما با موفقیت ارسال شد', code: 200 });
 });
 // === Admin: Newsletter ===
@@ -139,139 +141,111 @@ misc.get('/admin/sms/credit', adminRequired, async (c) => {
     return c.json({ success: true, data: { remaincredit: e.remaincredit, type: e.type, expiredate: e.expiredate }, code: 200 });
 });
 misc.get('/admin/sms/logs', adminRequired, (c) => {
-    let limit = parseInt(c.req.query('limit') || '30', 10);
-    if (!Number.isFinite(limit) || limit < 1) limit = 30;
-    if (limit > 200) limit = 200;
-    const items = db.prepare(`SELECT id, phone, event, kind, status, response, schedule_id, message, send_date, send_time, created_at FROM sms_logs ORDER BY id DESC LIMIT ?`).all(limit);
+    const limit = Math.min(parseInt(c.req.query('limit') || '50', 10) || 50, 200);
+    const items = db.prepare(`SELECT id, phone, event, kind, status, response, created_at FROM sms_logs ORDER BY id DESC LIMIT ?`).all(limit);
     return c.json({ success: true, data: items, code: 200 });
 });
-
-// =====================================================================
-// 2026-11-28: SMS panel — پترن‌های زمانی ارسال پیامک (scheduled patterns)
-// The owner defines reusable patterns: text + Tehran times + weekdays +
-// recipients (admin / all customers / manual numbers). The 30s dispatcher
-// in utils/sms-scheduler.js fires them; everything configurable from here.
-// =====================================================================
-const SMS_PHONE_RE = /^09\d{9}$/;
-const smsScheduleSchema = z.object({
-    title: z.string().trim().min(2, 'عنوان حداقل ۲ حرف باشد').max(190, 'عنوان حداکثر ۱۹۰ حرف باشد'),
-    message: z.string().trim().min(2, 'متن پیام حداقل ۲ حرف باشد').max(1000, 'متن پیام حداکثر ۱۰۰۰ کاراکتر باشد'),
-    times: z.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'ساعت باید به شکل HH:MM باشد')).min(1, 'حداقل یک ساعت ارسال تعیین کنید').max(10, 'حداکثر ۱۰ ساعت در روز'),
-    weekdays: z.array(z.number().int().min(0).max(6)).min(1, 'حداقل یک روز هفته را انتخاب کنید').max(7),
-    groups: z.array(z.enum(['admin', 'customers'])).max(2).default([]),
-    recipients: z.array(z.string().trim()).max(200, 'حداکثر ۲۰۰ شماره دستی').default([]),
-    is_active: z.union([z.boolean(), z.number().int().min(0).max(1)]).optional()
-}).refine((d) => d.groups.length > 0 || d.recipients.length > 0, { message: 'حداقل یک گیرنده انتخاب کنید (مدیر، مشتریان یا شماره دستی)' });
-
-/** Validate + normalise the manual phone list; returns { ok, list, error } */
-function normalisePhones(list) {
-    const out = new Set();
-    for (const raw of list) {
-        const p = String(raw || '').replace(/[^0-9]/g, '');
-        if (!SMS_PHONE_RE.test(p)) return { ok: false, error: `شماره «${String(raw).slice(0, 20)}» معتبر نیست — شماره‌ها باید با 09 شروع شوند (مثال: 09123456789)` };
-        out.add(p);
-    }
-    return { ok: true, list: [...out] };
-}
-function parseScheduleRow(r) {
-    if (!r) return r;
-    let times = [], weekdays = [], groups = [], recipients = [];
-    try { times = JSON.parse(r.times || '[]'); } catch (e) { }
-    try { weekdays = JSON.parse(r.weekdays || '[]'); } catch (e) { }
-    try { groups = JSON.parse(r.recipient_groups || '[]'); } catch (e) { }
-    try { recipients = JSON.parse(r.recipients || '[]'); } catch (e) { }
-    return { ...r, times, weekdays, groups, recipients, recipient_groups: undefined, is_active: !!r.is_active };
-}
-// Persian labels for the JS weekday numbers (0=Sunday..6=Saturday)
-export const SMS_WEEKDAY_FA = { 6: 'شنبه', 0: 'یکشنبه', 1: 'دوشنبه', 2: 'سه‌شنبه', 3: 'چهارشنبه', 4: 'پنج‌شنبه', 5: 'جمعه' };
-
-misc.get('/admin/sms/schedules', adminRequired, (c) => {
-    const rows = db.prepare(`SELECT * FROM sms_schedules ORDER BY created_at DESC, id DESC`).all();
-    return c.json({ success: true, data: rows.map(parseScheduleRow), code: 200 });
-});
-misc.post('/admin/sms/schedules', adminRequired, async (c) => {
-    const user = c.get('user');
-    const body = await c.req.json().catch(() => ({}));
-    const parsed = smsScheduleSchema.safeParse(body);
-    if (!parsed.success)
-        return c.json({ success: false, message: parsed.error.issues[0].message, code: 400 }, 400);
-    const d = parsed.data;
-    const ph = normalisePhones(d.recipients);
-    if (!ph.ok) return c.json({ success: false, message: ph.error, code: 400 }, 400);
-    const r = db.prepare(`INSERT INTO sms_schedules (title, message, times, weekdays, recipient_groups, recipients, is_active)
-                          VALUES (?, ?, ?, ?, ?, ?, ?)`)
-        .run(d.title, d.message, JSON.stringify([...new Set(d.times)].sort()), JSON.stringify([...new Set(d.weekdays)]), JSON.stringify(d.groups), JSON.stringify(ph.list), d.is_active === undefined || d.is_active === true || d.is_active === 1 ? 1 : 0);
-    logActivity({ user_id: user.id, user_name: user.full_name, action: 'create', entity_type: 'sms_schedule', entity_id: r.lastInsertRowid, details: { title: d.title } });
-    return c.json({ success: true, data: { id: r.lastInsertRowid }, message: 'پترن پیامک ایجاد شد', code: 200 });
-});
-misc.put('/admin/sms/schedules/:id', adminRequired, async (c) => {
-    const user = c.get('user');
-    const id = parseInt(c.req.param('id') || '0');
-    const body = await c.req.json().catch(() => ({}));
-    const exists = db.prepare(`SELECT id FROM sms_schedules WHERE id = ?`).get(id);
-    if (!exists) return c.json({ success: false, message: 'پترن یافت نشد', code: 404 }, 404);
-    const parsed = smsScheduleSchema.safeParse(body);
-    if (!parsed.success)
-        return c.json({ success: false, message: parsed.error.issues[0].message, code: 400 }, 400);
-    const d = parsed.data;
-    const ph = normalisePhones(d.recipients);
-    if (!ph.ok) return c.json({ success: false, message: ph.error, code: 400 }, 400);
-    db.prepare(`UPDATE sms_schedules SET title = ?, message = ?, times = ?, weekdays = ?, recipient_groups = ?, recipients = ?, is_active = ?, updated_at = datetime('now') WHERE id = ?`)
-        .run(d.title, d.message, JSON.stringify([...new Set(d.times)].sort()), JSON.stringify([...new Set(d.weekdays)]), JSON.stringify(d.groups), JSON.stringify(ph.list), d.is_active === undefined || d.is_active === true || d.is_active === 1 ? 1 : 0, id);
-    logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'sms_schedule', entity_id: id, details: { title: d.title } });
-    return c.json({ success: true, message: 'پترن به‌روزرسانی شد', code: 200 });
-});
-misc.patch('/admin/sms/schedules/:id/active', adminRequired, async (c) => {
-    const user = c.get('user');
-    const id = parseInt(c.req.param('id') || '0');
-    const body = await c.req.json().catch(() => ({}));
-    const row = db.prepare(`SELECT id, title FROM sms_schedules WHERE id = ?`).get(id);
-    if (!row) return c.json({ success: false, message: 'پترن یافت نشد', code: 404 }, 404);
-    const flag = (body.is_active === true || body.is_active === 1) ? 1 : 0;
-    db.prepare(`UPDATE sms_schedules SET is_active = ?, updated_at = datetime('now') WHERE id = ?`).run(flag, id);
-    logActivity({ user_id: user.id, user_name: user.full_name, action: flag ? 'activate' : 'deactivate', entity_type: 'sms_schedule', entity_id: id, details: { title: row.title } });
-    return c.json({ success: true, data: { id, is_active: flag }, message: flag ? `پترن «${row.title}» فعال شد و در ساعت‌های تعیین‌شده ارسال می‌شود` : `پترن «${row.title}» غیرفعال شد`, code: 200 });
-});
-misc.delete('/admin/sms/schedules/:id', adminRequired, (c) => {
-    const user = c.get('user');
-    const id = parseInt(c.req.param('id') || '0');
-    const row = db.prepare(`SELECT id, title FROM sms_schedules WHERE id = ?`).get(id);
-    if (!row) return c.json({ success: false, message: 'پترن یافت نشد', code: 404 }, 404);
-    db.prepare(`DELETE FROM sms_schedules WHERE id = ?`).run(id);
-    logActivity({ user_id: user.id, user_name: user.full_name, action: 'delete', entity_type: 'sms_schedule', entity_id: id, details: { title: row.title } });
-    return c.json({ success: true, message: 'پترن حذف شد', code: 200 });
-});
-// Manual «send now» — bypasses the clock, respects nothing but the recipient list
-misc.post('/admin/sms/schedules/:id/run', adminRequired, async (c) => {
-    const user = c.get('user');
-    const id = parseInt(c.req.param('id') || '0');
-    const row = db.prepare(`SELECT id, title FROM sms_schedules WHERE id = ?`).get(id);
-    if (!row) return c.json({ success: false, message: 'پترن یافت نشد', code: 404 }, 404);
-    const r = await sendScheduleNow(id);
-    logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'sms_schedule', entity_id: id, details: { title: row.title, manual_run: r } });
-    const msg = !r.total ? 'پترن گیرنده‌ای نداشت — گروه یا شماره‌ای انتخاب کنید'
-        : r.skipped && !r.ok && !r.failed ? 'سرویس پیامک غیرفعال است؛ اجرا در تاریخچه با وضعیت «بلاک‌شده» ثبت شد'
-            : r.failed && !r.ok ? `ارسال به همهٔ ${r.total} گیرنده ناموفق بود`
-                : `ارسال انجام شد — موفق: ${r.ok} از ${r.total}${r.failed ? ` | ناموفق: ${r.failed}` : ''}`;
-    return c.json({ success: r.ok > 0 || (!r.total && r.fired), data: r, message: msg, code: 200 });
-});
-// Panel summary for the status cards
-misc.get('/admin/sms/panel', adminRequired, (c) => {
-    const all = getAllSettings();
-    const today = tehranNow().date;
+// === 2026-11-26: SMS event patterns (پنل پیامک /admin/sms) ===
+misc.get('/admin/sms/events', adminRequired, (c) => {
+    const events = getSmsEvents().map(e => ({ ...e, vars: EVENT_VARS[e.event_key] || [] }));
     return c.json({
         success: true,
         data: {
-            enabled: all.sms_enabled === 'فعال',
-            has_key: !!String(all.sms_api_key || '').trim(),
-            sender: all.sms_sender || '',
-            admin_phone: all.sms_admin_phone || '',
-            patterns_total: db.prepare(`SELECT COUNT(*) AS t FROM sms_schedules`).get().t,
-            patterns_active: db.prepare(`SELECT COUNT(*) AS t FROM sms_schedules WHERE is_active = 1`).get().t,
-            fired_today: db.prepare(`SELECT COUNT(*) AS t FROM sms_logs WHERE event = 'schedule' AND send_date = ? AND status IN ('sent','partial')`).get(today).t,
-            failed_7d: db.prepare(`SELECT COUNT(*) AS t FROM sms_logs WHERE event = 'schedule' AND status = 'failed' AND created_at >= datetime('now','-7 days')`).get().t
-        }, code: 200
+            events,
+            connection: {
+                sms_enabled: getAllSettings().sms_enabled || 'غیرفعال',
+                sms_sender: getAllSettings().sms_sender || '',
+                sms_admin_phone: getAllSettings().sms_admin_phone || '',
+                has_api_key: !!String(getAllSettings().sms_api_key || '').trim()
+            }
+        },
+        code: 200
     });
+});
+misc.put('/admin/sms/events/:key', adminRequired, async (c) => {
+    const key = c.req.param('key');
+    const body = await c.req.json().catch(() => ({}));
+    const updated = updateSmsEvent(key, body);
+    if (!updated) return c.json({ success: false, message: 'رویداد پیدا نشد', code: 404 }, 404);
+    const user = c.get('user');
+    logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'sms_event', entity_id: key, details: { enabled: updated.enabled, target: updated.target } });
+    return c.json({ success: true, data: updated, message: 'الگوی پیامک ذخیره شد', code: 200 });
+});
+// Send a SAMPLE of one event (uses the real pattern + dummy variables) so the
+// owner can preview exactly what customers will receive before enabling it.
+misc.post('/admin/sms/events/:key/test', adminRequired, async (c) => {
+    const key = c.req.param('key');
+    const body = await c.req.json().catch(() => ({}));
+    const phone = String(body.phone || '').replace(/[^0-9]/g, '');
+    if (!/^09\d{9}$/.test(phone))
+        return c.json({ success: false, message: 'شماره موبایل معتبر نیست (مثال: 09123456789)', code: 400 }, 400);
+    const row = getSmsEvent(key);
+    if (!row) return c.json({ success: false, message: 'رویداد پیدا نشد', code: 404 }, 404);
+    if (!smsEnabled())
+        return c.json({ success: false, message: 'ابتدا سرویس پیامک را «فعال» و کلید API را ذخیره کنید', code: 400 }, 400);
+    const shop = getAllSettings().site_name || 'فروشگاه';
+    const demoVars = {
+        name: 'علی رضایی', order_number: 'NCP-123456789', total: '12500000', date: new Date().toLocaleDateString('fa-IR'),
+        status: 'تایید شده', ticket_number: 'TKT-123456', subject: 'سوال درباره گارانتی',
+        phone: '09121234567', message_short: 'سلام، موجودی این کالا را می‌خواستم...'
+    };
+    const fillTpl = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? String(v[k]) : m));
+    const text = row.template ? `«${row.template}» (قالب کاوه‌نگار — توکن‌ها: ${(EVENT_VARS[key] || []).slice(0, 3).join(', ')})` : fillTpl(row.body, { shop, ...demoVars });
+    const r = row.template
+        ? await sendTemplate(phone, row.template, (EVENT_VARS[key] || []).slice(0, 3).map(k => demoVars[k] || shop), key + '_test')
+        : await sendText(phone, text, key + '_test');
+    return c.json({ success: r.ok, message: r.ok ? 'پیامک نمونه ارسال شد' : ('ارسال ناموفق: ' + (r.message || 'خطای نامشخص')), code: r.ok ? 200 : 502 }, r.ok ? 200 : 502);
+});
+// Save the connection settings right from the SMS panel (same keys as /admin/settings).
+misc.put('/admin/sms/connection', adminRequired, async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const allowed = ['sms_enabled', 'sms_sender', 'sms_admin_phone'];
+    const user = c.get('user');
+    const keys = [];
+    for (const k of allowed) {
+        if (body[k] !== undefined) {
+            setSetting(k, String(body[k]).trim());
+            keys.push(k);
+        }
+    }
+    // API key: only overwrite when a new (unmasked) value is provided.
+    if (body.sms_api_key !== undefined && String(body.sms_api_key).trim() && !String(body.sms_api_key).includes('••')) {
+        setSetting('sms_api_key', String(body.sms_api_key).trim());
+        keys.push('sms_api_key');
+    }
+    if (keys.length) logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'settings', details: { keys } });
+    return c.json({ success: true, message: 'تنظیمات اتصال ذخیره شد', code: 200 });
+});
+
+// === 2026-11-26: Backup (پشتیبان‌گیری) ===
+misc.get('/admin/backups', adminRequired, (c) => {
+    return c.json({ success: true, data: listBackups(), code: 200 });
+});
+misc.post('/admin/backups', adminRequired, (c) => {
+    try {
+        const result = createBackup();
+        const user = c.get('user');
+        logActivity({ user_id: user.id, user_name: user.full_name, action: 'create', entity_type: 'backup', entity_id: result.name, details: { size: result.size } });
+        return c.json({ success: true, data: result, message: 'پشتیبان با موفقیت ساخته شد', code: 200 });
+    } catch (e) {
+        return c.json({ success: false, message: 'ساخت پشتیبان ناموفق بود: ' + (e.message || ''), code: 500 }, 500);
+    }
+});
+misc.get('/admin/backups/:name/download', adminRequired, (c) => {
+    const p = backupFilePath(c.req.param('name'));
+    if (!p) return c.json({ success: false, message: 'فایل پشتیبان پیدا نشد', code: 404 }, 404);
+    const buf = fs.readFileSync(p);
+    c.header('Content-Type', 'application/zip');
+    c.header('Content-Disposition', `attachment; filename="${path.basename(p)}"`);
+    c.header('Content-Length', String(buf.length));
+    return c.body(buf, 200);
+});
+misc.delete('/admin/backups/:name', adminRequired, (c) => {
+    const ok = deleteBackup(c.req.param('name'));
+    if (!ok) return c.json({ success: false, message: 'حذف ناموفق بود یا فایل پیدا نشد', code: 404 }, 404);
+    const user = c.get('user');
+    logActivity({ user_id: user.id, user_name: user.full_name, action: 'delete', entity_type: 'backup', entity_id: c.req.param('name') });
+    return c.json({ success: true, message: 'پشتیبان حذف شد', code: 200 });
 });
 
 // === Admin: Users CRUD ===
@@ -630,7 +604,22 @@ misc.delete('/admin/brands/:id', adminRequired, (c) => {
     return c.json({ success: true, message: 'حذف شد', code: 200 });
 });
 // === Admin: Dashboard summary + badges + sales/profit stats ===
+// 2026-11-26: dashboard stats micro-cache — the endpoint runs ~15 aggregate
+// queries per call (slow on MySQL over the sync bridge). Aggregates don't need
+// to be second-fresh: 15s TTL makes the dashboard feel instant while every
+// mutating API call clears it immediately (same hook as the SSR cache).
+let _dashCache = { html: null, exp: 0 };
+const DASH_TTL_MS = 15_000;
+// Any successful admin mutation (product edit, order status change, …) invalidates
+// the cached stats instantly so the badges/dashboard never show stale numbers.
+misc.use('*', async (c, next) => {
+    await next();
+    if (c.req.method !== 'GET' && c.res.status < 400) _dashCache = { json: null, exp: 0 };
+});
 misc.get('/admin/dashboard', adminRequired, (c) => {
+    const now = Date.now();
+    if (_dashCache.exp > now) return c.json(_dashCache.json, 200);
+
     // Sales analytics: sold vs unsold, revenue vs lost (cancelled) amounts
     const soldQty = db.prepare(`SELECT COALESCE(SUM(oi.quantity),0) AS t FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status != 'cancelled'`).get().t;
     const soldProducts = db.prepare(`SELECT COUNT(DISTINCT oi.product_id) AS t FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status != 'cancelled'`).get().t;
@@ -671,7 +660,9 @@ misc.get('/admin/dashboard', adminRequired, (c) => {
         recent_orders: db.prepare(`SELECT id, order_number, customer_name, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 5`).all(),
         recent_activity: db.prepare(`SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 8`).all()
     };
-    return c.json({ success: true, data: stats, code: 200 });
+    const payload = { success: true, data: stats, code: 200 };
+    _dashCache = { json: payload, exp: Date.now() + DASH_TTL_MS };
+    return c.json(payload, 200);
 });
 // === Admin: Activity Logs ===
 misc.get('/admin/activity-logs', adminRequired, (c) => {

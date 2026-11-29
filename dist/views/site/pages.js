@@ -94,8 +94,8 @@ function discountPct(p) {
     return 0;
 }
 
-// SARV fashion product card (used in grids / scrollers).
-// opts.variant: 'default' | 'offer' (sale rail w/ progress) | 'weekly' (stock pill) | 'new' (تازه‌رسیده badge)
+// Standard light product card (used in grids / scrollers).
+// opts.variant: 'default' | 'offer' (with progress bar) | 'weekly' (with stock pill)
 function productCard(p, opts = {}) {
     const variant = opts.variant || 'default';
     const price = p.discount_price || p.price;
@@ -108,38 +108,53 @@ function productCard(p, opts = {}) {
 
     const badge = pct > 0
         ? `<span class="nc-prod-badge">${formatPrice(pct)}٪${variant === 'offer' ? ' <i class="fas fa-bolt"></i>' : ''}</span>`
-        : (variant === 'new' ? `<span class="nc-prod-badge nc-badge-new">تازه‌رسیده</span>` : '');
-
-    const cartBtn = Number(price) > 0
-        ? `<button class="nc-prod-cart" onclick="addToCartQuick(&#39;${esc(p.slug)}&#39;, event)" aria-label="افزودن به سبد"><i class="fas fa-bag-shopping"></i></button>`
-        : `<a class="nc-prod-cart" href="/product/${esc(p.slug)}" aria-label="تماس برای خرید" title="تماس برای خرید"><i class="fas fa-phone"></i></a>`;
-    const priceBlock = `
-      <div class="nc-prod-price">
-        ${hasDiscount ? `<span class="nc-prod-old">${formatPrice(p.price)}</span>` : ''}
-        ${Number(price) > 0 ? `<span class="nc-prod-new">${pct > 0 ? `<em class="nc-pct">${formatPrice(pct)}٪</em>` : ''}${formatPrice(price)} <small>تومان</small></span>` : `<span class="nc-prod-new nc-price-ask">استعلام قیمت</span>`}
-      </div>`;
+        : '';
+    // 2026-11-26 (barghchi-style ribbons, own wording): a small amber ribbon on
+    // cards that belong to a special shelf, purely visual.
+    const ribbon = opts.ribbon
+        ? `<span class="nc-prod-ribbon"><i class="fas ${variant === 'offer' ? 'fa-bolt' : 'fa-star'}"></i>${esc(opts.ribbon)}</span>`
+        : '';
 
     let foot = '';
     if (variant === 'weekly') {
         foot = `
-      <div class="nc-prod-foot">${priceBlock}${cartBtn}</div>
-      <div class="nc-prod-stock ${stock > 0 ? '' : 'out'}">${stock > 0 ? 'موجود در انبار' : 'ناموجود'}</div>`;
+      <div class="nc-prod-foot">
+        <div class="nc-prod-price">
+          ${hasDiscount ? `<span class="nc-prod-old">${formatPrice(p.price)}</span>` : ''}
+          ${Number(price) > 0 ? `<span class="nc-prod-new">${pct > 0 ? `<em class="nc-pct">${formatPrice(pct)}٪</em>` : ''}${formatPrice(price)} <small>تومان</small></span>` : `<span class="nc-prod-new nc-price-ask">استعلام قیمت</span>`}
+        </div>
+        ${Number(price) > 0 ? `<button class="nc-prod-cart" onclick="addToCartQuick(&#39;${esc(p.slug)}&#39;, event)" aria-label="افزودن به سبد"><i class="fas fa-cart-shopping"></i></button>` : `<a class="nc-prod-cart" href="/product/${esc(p.slug)}" aria-label="استعلام قیمت" title="استعلام قیمت"><i class="fas fa-phone"></i></a>`}
+      </div>
+      <div class="nc-prod-stock ${stock > 0 ? '' : 'out'}">${stock > 0 ? 'موجود' : 'ناموجود'}</div>`;
     } else if (variant === 'offer') {
         foot = `
-      <div class="nc-prod-foot">${priceBlock}${cartBtn}</div>
+      <div class="nc-prod-foot">
+        <div class="nc-prod-price">
+          ${hasDiscount ? `<span class="nc-prod-old">${formatPrice(p.price)}</span>` : ''}
+          ${Number(price) > 0 ? `<span class="nc-prod-new">${pct > 0 ? `<em class="nc-pct">${formatPrice(pct)}٪</em>` : ''}${formatPrice(price)} <small>تومان</small></span>` : `<span class="nc-prod-new nc-price-ask">استعلام قیمت</span>`}
+        </div>
+        ${Number(price) > 0 ? `<button class="nc-prod-cart" onclick="addToCartQuick(&#39;${esc(p.slug)}&#39;, event)" aria-label="افزودن به سبد"><i class="fas fa-cart-shopping"></i></button>` : `<a class="nc-prod-cart" href="/product/${esc(p.slug)}" aria-label="استعلام قیمت" title="استعلام قیمت"><i class="fas fa-phone"></i></a>`}
+      </div>
       <div class="nc-prod-progress"><span style="width:${soldRatio}%"></span></div>
-      <div class="nc-prod-sold">${formatPrice(sold)} فروش از ${formatPrice(totalPool)} عدد</div>`;
+      <div class="nc-prod-sold">${formatPrice(sold)} فروخته شده از ${formatPrice(totalPool)}</div>`;
     } else {
         foot = `
-      <div class="nc-prod-foot">${priceBlock}${cartBtn}</div>
+      <div class="nc-prod-foot">
+        <div class="nc-prod-price">
+          ${hasDiscount ? `<span class="nc-prod-old">${formatPrice(p.price)}</span>` : ''}
+          ${Number(price) > 0 ? `<span class="nc-prod-new">${pct > 0 ? `<em class="nc-pct">${formatPrice(pct)}٪</em>` : ''}${formatPrice(price)} <small>تومان</small></span>` : `<span class="nc-prod-new nc-price-ask">استعلام قیمت</span>`}
+        </div>
+        ${Number(price) > 0 ? `<button class="nc-prod-cart" onclick="addToCartQuick(&#39;${esc(p.slug)}&#39;, event)" aria-label="افزودن به سبد"><i class="fas fa-cart-shopping"></i></button>` : `<a class="nc-prod-cart" href="/product/${esc(p.slug)}" aria-label="استعلام قیمت" title="استعلام قیمت"><i class="fas fa-phone"></i></a>`}
+      </div>
       <div class="nc-prod-stock ${stock > 0 ? '' : 'out'}">${stock > 0 ? 'موجود' : 'ناموجود'}</div>`;
     }
 
     return `
   <div class="nc-prod">
+    ${ribbon}
     ${badge}
     <a href="/product/${esc(p.slug)}" class="nc-prod-img">
-      ${ncImg((p.image && isValidRasterImageUrl(p.image)) ? p.image : (computeTorobProductData(p).mainImageRel || '/static/images/fx-p-tshirt-white.jpg'), { alt: p.name, sizes: SZ_PROD, ratio: false })}
+      ${ncImg((p.image && isValidRasterImageUrl(p.image)) ? p.image : (computeTorobProductData(p).mainImageRel || '/static/images/p1.svg'), { alt: p.name, sizes: SZ_PROD, ratio: false })}
     </a>
     <div class="nc-prod-body">
       ${p.brand_name ? `<div class="nc-prod-brand">${esc(p.brand_name)}</div>` : '<div class="nc-prod-brand">&nbsp;</div>'}
@@ -168,9 +183,9 @@ export function homePage(reqOrigin = '') {
     // Hero slides are editable from the admin dashboard (site_blocks page='home' section='hero').
     // description = subtitle line, href = link, title from .cta? we map: title->title, description->sub, href->href, image->img.
     const featureDefaults = [
-        { icon: 'fa-truck-fast', title: 'ارسال سریع', desc: 'رایگان بالای ۳ میلیون' },
-        { icon: 'fa-shield-halved', title: 'ضمانت اصالت', desc: 'کنترل کیفی تک‌به‌تک' },
-        { icon: 'fa-rotate-left', title: '۷ روز تعویض', desc: 'تغییر سایز بدون دغدغه' },
+        { icon: 'fa-truck-fast', title: 'ارسال سریع', desc: 'به سراسر کشور' },
+        { icon: 'fa-shield-halved', title: 'گارانتی اصالت', desc: 'تضمین کالای اصل' },
+        { icon: 'fa-headset', title: 'پشتیبانی', desc: 'مشاوره تخصصی' },
         { icon: 'fa-credit-card', title: 'پرداخت امن', desc: 'درگاه معتبر' },
     ];
     // Editable from admin (site_blocks home/features). Inactive blocks are hidden;
@@ -181,9 +196,9 @@ export function homePage(reqOrigin = '') {
         : (countBlocks('home', 'features') ? [] : featureDefaults);
     const heroBlocks = getBlocks('home', 'hero');
     const defaultSlides = [
-        { img: '/static/images/fx-hero-1.jpg', title: 'کالکشن پاییز و زمستان سِرو', sub: 'پالت گرم کاملاش و بژ؛ استایلی که ماندگار است', cta: 'مشاهدهٔ کالکشن', href: '/products?category=women' },
-        { img: '/static/images/fx-hero-2.jpg', title: 'بسیک‌های مردانه سِرو', sub: 'تی‌شرت، پیراهن و پالتو با فرم‌های استاندارد', cta: 'خرید مردانه', href: '/products?category=men' },
-        { img: '/static/images/fx-hero-3.jpg', title: 'حراج پایان فصل', sub: 'تا ۴۰٪ تخفیف روی منتخب کالکشن‌ها', cta: 'دیدن تخفیف‌ها', href: '/products?sort=discount' },
+        { img: '/static/images/hero-1-datacenter.jpg', title: 'تجهیزات شبکه لگراند', sub: 'اورجینال با گارانتی اصالت کالا', cta: 'مشاهده محصولات', href: '/products' },
+        { img: '/static/images/hero-3-rack.jpg', title: 'رک و متعلقات آماد سیستم', sub: 'رک ایستاده و دیواری با بهترین قیمت', cta: 'خرید رک', href: '/products?category=amad-racks' },
+        { img: '/static/images/hero-2-cabling.jpg', title: 'سوییچ و روتر شبکه', sub: 'برندهای معتبر، ارسال سریع', cta: 'مشاهده', href: '/products?category=switches' },
     ];
     const slides = (heroBlocks && heroBlocks.length)
         ? heroBlocks.map((b, i) => {
@@ -202,8 +217,8 @@ export function homePage(reqOrigin = '') {
     // mapping: title->main label, description->small label, icon->FontAwesome class, href->link, image->bg image (optional)
     const sideBlocks = getBlocks('home', 'side_banner');
     const defaultSideBanners = [
-        { title: 'کالکشن زنانه', sub: 'استایل پاییزی', icon: 'fa-shirt', href: '/products?category=women', img: '/static/images/fx-banner-side-1.jpg', alt: false },
-        { title: 'حراج پایان فصل', sub: 'تا ۴۰٪ تخفیف', icon: 'fa-fire', href: '/products?sort=discount', img: '/static/images/fx-banner-side-2.jpg', alt: true },
+        { title: 'کابل و پسیو', sub: 'Cat6 تمام مس', icon: 'fa-ethernet', href: '/products?category=passive', img: '/static/images/banner-side-1-cable.jpg', alt: false },
+        { title: 'باکس CamBox', sub: 'تا ۳۵٪ تخفیف', icon: 'fa-box', href: '/products?category=ebox', img: '/static/images/banner-side-2-ebox.jpg', alt: true },
     ];
     const sideBanners = (sideBlocks && sideBlocks.length)
         ? sideBlocks.map((b, i) => {
@@ -222,8 +237,8 @@ export function homePage(reqOrigin = '') {
     // Mid banners — editable from admin (site_blocks page='home' section='mid_banner').
     const midBlocks = getBlocks('home', 'mid_banner');
     const defaultMidBanners = [
-        { title: 'کالکشن مردانه', sub: 'بسیک‌های هر روز', cta: 'مشاهده', href: '/products?category=men', img: '/static/images/fx-banner-mid-1.jpg', b: false },
-        { title: 'کیف و اکسسوری', sub: 'جزئیاتی که استایل را کامل می‌کند', cta: 'مشاهده', href: '/products?category=accessories', img: '/static/images/fx-banner-mid-2.jpg', b: true },
+        { title: 'رک ایستاده', sub: 'مناسب دیتاسنتر', cta: 'خرید', href: '/products?category=standing-racks', img: '/static/images/banner-mid-1-rack.jpg', b: false },
+        { title: 'مودم و روتر', sub: '4G LTE و بی‌سیم', cta: 'خرید', href: '/products?category=routers', img: '/static/images/banner-mid-2-router.jpg', b: true },
     ];
     const midBanners = (midBlocks && midBlocks.length)
         ? midBlocks.map((b, i) => {
@@ -231,7 +246,7 @@ export function homePage(reqOrigin = '') {
             return {
                 title: String(b.title || '').trim(),
                 sub: String(b.description || '').trim(),
-                cta: String(b.icon || '').trim() || 'مشاهده',
+                cta: String(b.icon || '').trim() || 'خرید',
                 href: String(b.href || '').trim() || '/products',
                 img: (rawImg && isValidRasterImageUrl(rawImg)) ? rawImg : (defaultMidBanners[i % defaultMidBanners.length] || {}).img || '',
                 b: i % 2 === 1,
@@ -239,14 +254,7 @@ export function homePage(reqOrigin = '') {
         })
         : defaultMidBanners;
 
-    // Instagram strip — editable from admin (site_blocks page='home' section='instagram')
-    const igBlocks = getBlocks('home', 'instagram');
-    const igUrl = 'https://instagram.com/sarv.style';
-    const igItems = (igBlocks && igBlocks.length)
-        ? igBlocks.filter(b => isValidRasterImageUrl(String(b.image || '').trim())).map(b => ({ img: String(b.image || '').trim(), href: String(b.href || '').trim() || igUrl, label: String(b.title || '').trim() || 'استایل سِرو' }))
-        : [];
-
-    const articleIcons = { 'استایل': 'fa-palette', 'راهنمای خرید': 'fa-ruler', 'سبک زندگی': 'fa-book-open' };
+    const articleIcons = { 'فیبر نوری': 'fa-circle-nodes', 'وایرلس': 'fa-wifi', 'امنیت شبکه': 'fa-shield-halved' };
     const faDate = (d) => { try { return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(d)); } catch (e) { return ''; } };
 
     // R4 (2026-11-03): most hero images are square product photos on a WHITE
@@ -267,7 +275,7 @@ export function homePage(reqOrigin = '') {
         <div class="nc-slider${allGraphicSlides ? ' nc-slider--graphic' : ''}" id="nc-slider">
           ${slides.map((s, i) => `
             <div class="nc-slide${i === 0 ? ' active' : ''}${isProductShot(s.img) ? ' nc-slide--product' : ''}${(!s.title && !s.sub && !isProductShot(s.img)) ? ' nc-slide--graphic' : ''}">
-              ${ncImg(s.img, { cls: 'nc-slide-bg', alt: s.title || 'کالکشن سِرو', sizes: SZ_HERO, lcp: i === 0, loading: i === 0 ? 'eager' : 'lazy', ratio: false })}
+              ${ncImg(s.img, { cls: 'nc-slide-bg', alt: s.title || 'بنر فروشگاه رادیس', sizes: SZ_HERO, lcp: i === 0, loading: i === 0 ? 'eager' : 'lazy', ratio: false })}
               ${(s.title || s.sub) ? `<div class="nc-slide-content nc-slide-card">
                 ${s.title ? `<h2>${esc(s.title)}</h2>` : ''}
                 ${s.sub ? `<p>${esc(s.sub)}</p>` : ''}
@@ -308,7 +316,7 @@ export function homePage(reqOrigin = '') {
     <!-- Categories -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">خرید بر اساس دسته‌بندی</span></h2>
+        <h2><i class="fas fa-grip ml-2"></i>دسته‌بندی محصولات</h2>
         <a href="/categories" class="nc-more">مشاهده همه <i class="fas fa-arrow-left"></i></a>
       </div>
       <div class="nc-cat-grid">
@@ -316,27 +324,27 @@ export function homePage(reqOrigin = '') {
           <a href="/products?category=${esc(c.slug)}" class="nc-cat-card">
             <span class="nc-cat-ico">${(c.image && isValidRasterImageUrl(c.image))
                 ? ncImg(c.image, { alt: c.name, cls: 'nc-cat-img', sizes: '54px', ratio: false })
-                : `<i class="fas ${esc(c.icon || 'fa-shirt')}"></i>`}</span>
+                : `<i class="fas ${esc(c.icon || 'fa-network-wired')}"></i>`}</span>
             <span class="nc-cat-name">${esc(c.name)}</span>
           </a>
         `).join('')}
       </div>
     </section>
 
-    <!-- Sale rail (red, compact) with corner timer -->
+    <!-- Special offers (red, compact) with corner timer -->
     <section class="nc-container">
       <div class="nc-offers compact">
         <div class="nc-offers-side">
-          <div class="nc-offers-title-v"><i class="fas fa-bolt"></i><strong>حراج<br>پایان فصل</strong><span>تخفیف‌های ویژهٔ روز</span></div>
+          <div class="nc-offers-title-v"><i class="fas fa-bolt"></i><strong>پیشنهاد<br>شگفت‌انگیز</strong><span>تخفیف‌های ویژه روز</span></div>
           <div class="nc-timer-v" id="nc-timer">
             <div class="nc-timer-box"><b id="t-h">۰۰</b><small>ساعت</small></div>
             <div class="nc-timer-box"><b id="t-m">۰۰</b><small>دقیقه</small></div>
             <div class="nc-timer-box"><b id="t-s">۰۰</b><small>ثانیه</small></div>
           </div>
-          <a href="/products?sort=discount" class="nc-offers-more-v">مشاهده همه <i class="fas fa-arrow-left"></i></a>
+          <a href="/products" class="nc-offers-more-v">مشاهده همه <i class="fas fa-arrow-left"></i></a>
         </div>
         <div class="nc-prod-scroller nc-offers-scroll nc-carousel" id="nc-offers-scroll" data-auto="1">
-          ${offers.map(p => productCard(p, { variant: 'offer' })).join('')}
+          ${offers.map(p => productCard(p, { variant: 'offer', ribbon: 'پیشنهاد ویژه' })).join('')}
         </div>
       </div>
     </section>
@@ -344,7 +352,7 @@ export function homePage(reqOrigin = '') {
     <!-- Best sellers: auto-sliding carousel with full-card snap -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">پرفروش‌ترین‌ها</span></h2>
+        <h2><i class="fas fa-star ml-2"></i>پرفروش‌ترین محصولات</h2>
         <div class="nc-carousel-nav">
           <button class="nc-car-btn" data-target="best-carousel" data-dir="1" aria-label="قبلی"><i class="fas fa-chevron-right"></i></button>
           <button class="nc-car-btn" data-target="best-carousel" data-dir="-1" aria-label="بعدی"><i class="fas fa-chevron-left"></i></button>
@@ -352,7 +360,7 @@ export function homePage(reqOrigin = '') {
         </div>
       </div>
       <div class="nc-prod-scroller nc-carousel" id="best-carousel" data-auto="1">
-        ${bestSellers.map(p => productCard(p)).join('')}
+        ${bestSellers.map(p => productCard(p, { ribbon: 'پرفروش‌ترین' })).join('')}
       </div>
     </section>
 
@@ -371,7 +379,7 @@ export function homePage(reqOrigin = '') {
     <!-- Weekly picks -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">انتخاب هفتهٔ سِرو</span></h2>
+        <h2><i class="fas fa-medal ml-2"></i>بهترین انتخاب هفته</h2>
         <div class="nc-carousel-nav">
           <button class="nc-car-btn" data-target="weekly-carousel" data-dir="1" aria-label="قبلی"><i class="fas fa-chevron-right"></i></button>
           <button class="nc-car-btn" data-target="weekly-carousel" data-dir="-1" aria-label="بعدی"><i class="fas fa-chevron-left"></i></button>
@@ -379,29 +387,25 @@ export function homePage(reqOrigin = '') {
         </div>
       </div>
       <div class="nc-prod-scroller nc-carousel" id="weekly-carousel" data-auto="1">
-        ${weekly.map(p => productCard(p, { variant: 'weekly' })).join('')}
+        ${weekly.map(p => productCard(p, { variant: 'weekly', ribbon: 'محبوب‌ترین' })).join('')}
       </div>
     </section>
 
-    <!-- Brand story -->
+    <!-- Pre-invoice CTA strip -->
     <section class="nc-container">
-      <div class="nc-story">
-        <div class="nc-story-img">
-          ${ncImg('/static/images/fx-atelier.jpg', { alt: 'کارگاه سِرو', sizes: '(max-width:820px) 100vw, 480px', ratio: false, loading: 'lazy' })}
+      <div class="nc-invoice-cta">
+        <div class="nc-invoice-txt">
+          <i class="fas fa-file-invoice"></i>
+          <div><strong>نیاز به پیش‌فاکتور رسمی دارید؟</strong><span>محصولات را به سبد اضافه کنید و در یک کلیک پیش‌فاکتور بگیرید</span></div>
         </div>
-        <div class="nc-story-txt">
-          <span class="nc-story-kicker">داستان سِرو</span>
-          <h2>لباسی که سال‌ها بپوشید، نه یک فصل</h2>
-          <p>سِرو از سال ۱۳۹۳ با یک قول ساده شروع شد: پارچهٔ درجه‌یک، دوخت تمیز و طراحی مینیمال. همهٔ محصولات در کارگاه خودمان تولید و پیش از ارسال تک‌به‌تک کنترل کیفی می‌شوند؛ تا لباسی که می‌خرید، بعد از ده بار شست‌وشو هم سرِ حرفش بماند.</p>
-          <a href="/about" class="nc-btn-dark">بیشتر دربارهٔ سِرو <i class="fas fa-arrow-left"></i></a>
-        </div>
+        <a href="/cart" class="nc-invoice-btn">صدور پیش‌فاکتور <i class="fas fa-arrow-left"></i></a>
       </div>
     </section>
 
     <!-- Most discount -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">بیشترین تخفیف</span></h2>
+        <h2><i class="fas fa-tags ml-2"></i>بیشترین تخفیف</h2>
         <div class="nc-carousel-nav">
           <button class="nc-car-btn" data-target="disc-carousel" data-dir="1" aria-label="قبلی"><i class="fas fa-chevron-right"></i></button>
           <button class="nc-car-btn" data-target="disc-carousel" data-dir="-1" aria-label="بعدی"><i class="fas fa-chevron-left"></i></button>
@@ -409,14 +413,14 @@ export function homePage(reqOrigin = '') {
         </div>
       </div>
       <div class="nc-prod-scroller nc-carousel" id="disc-carousel" data-auto="1">
-        ${discounted.map(p => productCard(p, { variant: 'weekly' })).join('')}
+        ${discounted.map(p => productCard(p, { variant: 'weekly', ribbon: 'بیشترین تخفیف' })).join('')}
       </div>
     </section>
 
-    <!-- Newest arrivals -->
+    <!-- Newest products -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">تازه‌رسیده‌ها</span></h2>
+        <h2><i class="fas fa-wand-magic-sparkles ml-2"></i>جدیدترین محصولات</h2>
         <div class="nc-carousel-nav">
           <button class="nc-car-btn" data-target="new-carousel" data-dir="1" aria-label="قبلی"><i class="fas fa-chevron-right"></i></button>
           <button class="nc-car-btn" data-target="new-carousel" data-dir="-1" aria-label="بعدی"><i class="fas fa-chevron-left"></i></button>
@@ -424,55 +428,25 @@ export function homePage(reqOrigin = '') {
         </div>
       </div>
       <div class="nc-prod-scroller nc-carousel" id="new-carousel">
-        ${newest.map(p => productCard(p, { variant: 'new' })).join('')}
-      </div>
-    </section>
-
-    <!-- Instagram / social strip -->
-    ${igItems.length ? `
-    <section class="nc-container">
-      <div class="nc-section-head">
-        <h2><span class="nc-sh-title">استایل سِرو را دنبال کنید</span></h2>
-        <a href="${esc(igItems[0].href)}" target="_blank" rel="noopener" class="nc-more"><i class="fab fa-instagram"></i> sarv.style</a>
-      </div>
-      <div class="nc-ig-grid">
-        ${igItems.slice(0, 6).map(g => `
-        <a href="${esc(g.href)}" target="_blank" rel="noopener" class="nc-ig-item" aria-label="${esc(g.label)}">
-          ${ncImg(g.img, { alt: g.label, sizes: '(max-width:640px) 33vw, 190px', ratio: false, loading: 'lazy' })}
-          <i class="fab fa-instagram"></i>
-        </a>`).join('')}
-      </div>
-    </section>` : ''}
-
-    <!-- Newsletter -->
-    <section class="nc-container">
-      <div class="nc-newsletter-band">
-        <div class="nc-newsletter-band-txt">
-          <h2>به خانوادهٔ سِرو بپیوندید</h2>
-          <p>اول از همه از کالکشن‌های جدید، تخفیف‌های اختصاصی و راهنماهای استایل باخبر شوید.</p>
-        </div>
-        <form id="newsletter-form-home" class="nc-newsletter-band-form">
-          <input type="email" name="email" required placeholder="ایمیل شما" aria-label="ایمیل">
-          <button type="submit" class="nc-btn-dark">عضویت</button>
-        </form>
+        ${newest.map(p => productCard(p, { ribbon: 'جدیدترین' })).join('')}
       </div>
     </section>
 
     <!-- Articles -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">مجلهٔ سِرو</span></h2>
+        <h2><i class="fas fa-newspaper ml-2"></i>آخرین مقالات</h2>
         <a href="/blog" class="nc-more">همه مقالات <i class="fas fa-arrow-left"></i></a>
       </div>
 
       <div class="nc-articles">
         ${posts.map(p => {
             const rawC = String(p.cover_image || '').trim();
-            const cImg = (rawC && (/\.svg$/i.test(rawC.split('?')[0]) || isValidRasterImageUrl(rawC))) ? rawC : '/static/images/fx-blog-1.jpg';
+            const cImg = (rawC && (/\.svg$/i.test(rawC.split('?')[0]) || isValidRasterImageUrl(rawC))) ? rawC : '/static/images/blog1.svg';
             return `
           <a href="/blog/${esc(p.slug)}" class="nc-article">
             <div class="nc-article-img">
-              ${ncImg(cImg, { cls: 'nc-article-cover-el', alt: p.title || 'مقاله', sizes: '(max-width:768px) 94vw, 390px', ratio: false, fallback: '/static/images/fx-blog-1.jpg' })}
+              ${ncImg(cImg, { cls: 'nc-article-cover-el', alt: p.title || 'مقاله', sizes: '(max-width:768px) 94vw, 390px', ratio: false, fallback: '/static/images/blog1.svg' })}
               <span class="nc-article-cat"><i class="fas ${articleIcons[p.category] || 'fa-newspaper'}"></i> ${esc(p.category || 'مقاله')}</span>
             </div>
             <div class="nc-article-body">
@@ -488,7 +462,7 @@ export function homePage(reqOrigin = '') {
     <!-- Popular brands (end of page) -->
     <section class="nc-container">
       <div class="nc-section-head">
-        <h2><span class="nc-sh-title">خطوط تولید سِرو</span></h2>
+        <h2><i class="fas fa-award ml-2"></i>برندهای محبوب ما</h2>
       </div>
       <div class="nc-brands-marquee">
         <div class="nc-brands-track">
@@ -611,31 +585,12 @@ export function homePage(reqOrigin = '') {
         });
       })();
 
-      // Newsletter band (same endpoint as the footer form)
-      (function () {
-        var f = document.getElementById('newsletter-form-home');
-        if (!f) return;
-        f.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          var btn = f.querySelector('button[type=submit]');
-          btn.disabled = true; var orig = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>';
-          try {
-            var r = await window.axios.post('/api/newsletter/subscribe', { email: new FormData(f).get('email') });
-            window.toast(r.data.message || 'عضویت شما ثبت شد', 'success'); f.reset();
-          } catch (err) {
-            window.toast((err && err.response && err.response.data && err.response.data.message) || 'خطا در ثبت', 'error');
-          } finally {
-            btn.disabled = false; btn.innerHTML = orig;
-          }
-        });
-      })();
-
       /* addToCartQuick() now lives in /static/js/site.js (single source of truth,
          F7: it must unwrap { product, related } from /api/products/:slug). */
     </script>
   `;
     return siteLayout({
-        title: 'خانه | مد و پوشاک', currentPath: '/', reqOrigin,
+        title: 'صفحه اصلی', currentPath: '/', reqOrigin,
         // F2f: start the LCP download during HTML parsing, not after CSS/JS.
         extraHead: slides.length ? imgPreload(slides[0].img, SZ_HERO) : ''
     }, content);
@@ -656,15 +611,6 @@ export function productsPage(query, reqOrigin = '') {
         return out;
     })();
     const brands = db.prepare(`SELECT * FROM brands ORDER BY name`).all();
-    // SARV fashion: derive selectable size & color options from the catalog itself
-    const sizeOpts = [];
-    const colorOpts = [];
-    try {
-        for (const r of db.prepare(`SELECT sizes, colors FROM products WHERE status = 'active' AND (sizes IS NOT NULL OR colors IS NOT NULL)`).all()) {
-            try { (JSON.parse(r.sizes || '[]') || []).forEach(s => { if (s && !sizeOpts.includes(s)) sizeOpts.push(s); }); } catch (e) {}
-            try { (JSON.parse(r.colors || '[]') || []).forEach(c => { if (c && c.name && !colorOpts.some(x => x.name === c.name)) colorOpts.push({ name: c.name, hex: c.hex || '#888' }); }); } catch (e) {}
-        }
-    } catch (e) { /* non-fatal */ }
     // Category-specific SEO meta when filtering by a category
     let seoCat = null;
     if (query.category) {
@@ -703,19 +649,6 @@ export function productsPage(query, reqOrigin = '') {
             const br = db.prepare(`SELECT id FROM brands WHERE slug = ?`).get(query.brand);
             if (br) { conds.push(`p.brand_id = ?`); params.push(br.id); }
         }
-        // SARV fashion: SSR also honours price/size/color filters (mirrors the API)
-        const ssrMin = parseInt(query.min_price || '0', 10);
-        const ssrMax = parseInt(query.max_price || '0', 10);
-        if (ssrMin > 0) conds.push(`COALESCE(NULLIF(p.discount_price,0), p.price) >= ${ssrMin}`);
-        if (ssrMax > 0) conds.push(`COALESCE(NULLIF(p.discount_price,0), p.price) <= ${ssrMax}`);
-        if (query.size) {
-            const sz = String(query.size).replace(/[%_"'\\]/g, '').slice(0, 40);
-            if (sz) conds.push(`p.sizes IS NOT NULL AND p.sizes LIKE '%"${sz}"%'`);
-        }
-        if (query.color) {
-            const cl = String(query.color).replace(/[%_"'\\]/g, '').slice(0, 60);
-            if (cl) conds.push(`p.colors IS NOT NULL AND p.colors LIKE '%${cl}%'`);
-        }
         // Default order: inside a category the shop owner's manual drag&drop
         // ordering (sort_order) wins; global list stays newest-first.
         // Mirrors /api/products behavior.
@@ -733,9 +666,8 @@ export function productsPage(query, reqOrigin = '') {
     } catch (e) { ssrItems = []; }
     const content = `
     <div class="nc-container nc-page">
-      <nav class="nc-breadcrumb"><a href="/">خانه</a> <i class="fas fa-angle-left"></i> <span>${seoCat ? esc(seoCat.name) : 'فروشگاه'}</span></nav>
-      <h1 class="nc-page-title">${seoCat ? esc(seoCat.name) : 'فروشگاه سِرو'}</h1>
-      ${seoCat && seoCat.description ? `<p class="nc-page-desc">${esc(seoCat.description)}</p>` : ''}
+      <nav class="nc-breadcrumb"><a href="/">خانه</a> <i class="fas fa-angle-left"></i> <span>محصولات</span></nav>
+      <h1 class="nc-page-title">محصولات</h1>
       <!-- F4: on phones the sidebar becomes a bottom-sheet opened from here -->
       <div class="nc-shop-toolbar nc-show-mobile">
         <button type="button" id="shop-filter-open" class="nc-shop-filterbtn">
@@ -770,37 +702,12 @@ export function productsPage(query, reqOrigin = '') {
             </select>
           </div>
           <div class="nc-filter-group">
-            <label>محدودهٔ قیمت (تومان)</label>
-            <div class="nc-price-range">
-              <input id="filter-min" type="number" min="0" step="10000" placeholder="از" class="nc-input" value="${esc(query.min_price || '')}">
-              <span class="nc-price-sep">—</span>
-              <input id="filter-max" type="number" min="0" step="10000" placeholder="تا" class="nc-input" value="${esc(query.max_price || '')}">
-            </div>
-          </div>
-          ${sizeOpts.length ? `
-          <div class="nc-filter-group">
-            <label>سایز</label>
-            <div class="nc-size-chips" id="filter-sizes">
-              ${sizeOpts.map(s => `<button type="button" class="nc-size-chip ${query.size === s ? 'is-active' : ''}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}
-            </div>
-            <input type="hidden" id="filter-size" value="${esc(query.size || '')}">
-          </div>` : ''}
-          ${colorOpts.length ? `
-          <div class="nc-filter-group">
-            <label>رنگ</label>
-            <div class="nc-color-dots" id="filter-colors">
-              ${colorOpts.map(c => `<button type="button" class="nc-color-dot ${query.color === c.name ? 'is-active' : ''}" data-color="${esc(c.name)}" style="--sw:${esc(c.hex)}" title="${esc(c.name)}" aria-label="رنگ ${esc(c.name)}"></button>`).join('')}
-            </div>
-            <input type="hidden" id="filter-color" value="${esc(query.color || '')}">
-          </div>` : ''}
-          <div class="nc-filter-group">
             <label>مرتب‌سازی</label>
             <select id="filter-sort" class="nc-input">
-              <option value="newest">تازه‌ترین</option>
-              <option value="popular">پرفروش‌ترین</option>
+              <option value="newest">جدیدترین</option>
               <option value="price_asc">ارزان‌ترین</option>
               <option value="price_desc">گران‌ترین</option>
-              <option value="discount">بیشترین تخفیف</option>
+              <option value="popular">پربازدیدترین</option>
             </select>
           </div>
           <div class="nc-filter-actions">
@@ -810,7 +717,7 @@ export function productsPage(query, reqOrigin = '') {
         </aside>
         <div class="nc-shop-main">
           <div id="products-list" class="nc-prod-grid nc-shop-list" data-ssr="1">
-            ${ssrItems.length ? ssrItems.map(p => productCard(p)).join('') : '<div class="nc-empty">محصولی با این فیلترها پیدا نشد</div>'}
+            ${ssrItems.length ? ssrItems.map(p => productCard(p)).join('') : '<div class="nc-empty">محصولی یافت نشد</div>'}
           </div>
           <div id="pagination" class="nc-pagination"></div>
         </div>
@@ -824,19 +731,14 @@ export function productsPage(query, reqOrigin = '') {
         const category = document.getElementById('filter-category').value;
         const brand = document.getElementById('filter-brand').value;
         const sort = document.getElementById('filter-sort').value;
-        const minp = document.getElementById('filter-min') ? document.getElementById('filter-min').value : '';
-        const maxp = document.getElementById('filter-max') ? document.getElementById('filter-max').value : '';
-        const size = document.getElementById('filter-size') ? document.getElementById('filter-size').value : '';
-        const color = document.getElementById('filter-color') ? document.getElementById('filter-color').value : '';
         const list = document.getElementById('products-list');
         list.innerHTML = '<div class="nc-empty"><span class="spinner"></span></div>';
         try {
-          const r = await axios.get('/api/products', { params: { q, category, brand, sort, page, limit: 12, min_price: minp, max_price: maxp, size, color } });
+          const r = await axios.get('/api/products', { params: { q, category, brand, sort, page, limit: 12 } });
           const { items, total, pages } = r.data.data;
           if (!items.length) {
-            list.innerHTML = '<div class="nc-empty">محصولی با این فیلترها پیدا نشد</div>';
+            list.innerHTML = '<div class="nc-empty">محصولی یافت نشد</div>';
             document.getElementById('pagination').innerHTML = '';
-            window.__ncSetCount && window.__ncSetCount(0);
             return;
           }
           list.innerHTML = items.map(p => productCardHTML(p)).join('');
@@ -851,7 +753,7 @@ export function productsPage(query, reqOrigin = '') {
         return \`<div class="nc-prod">
           \${pct > 0 ? '<span class="nc-prod-badge">' + formatPrice(pct) + '٪</span>' : ''}
           <a href="/product/\${ncpEsc(p.slug)}" class="nc-prod-img">
-            <img loading="lazy" decoding="async" src="\${ncpEsc(p.image || '/static/images/fx-p-tshirt-white.jpg')}" alt="\${ncpEsc(p.name)}" onerror="this.onerror=null;this.src='/static/images/fx-p-tshirt-white.jpg'">
+            <img loading="lazy" decoding="async" src="\${ncpEsc(p.image || '/static/images/p1.svg')}" alt="\${ncpEsc(p.name)}" onerror="this.onerror=null;this.src='/static/images/p1.svg'">
           </a>
           <div class="nc-prod-body">
             <div class="nc-prod-brand">\${ncpEsc(p.brand_name || '\u00a0')}</div>
@@ -861,7 +763,7 @@ export function productsPage(query, reqOrigin = '') {
                 \${has ? '<span class="nc-prod-old">' + formatPrice(p.price) + '</span>' : ''}
                 \${Number(price) > 0 ? '<span class="nc-prod-new">' + (pct > 0 ? '<em class="nc-pct">' + formatPrice(pct) + '٪</em>' : '') + formatPrice(price) + ' <small>تومان</small></span>' : '<span class="nc-prod-new nc-price-ask">استعلام قیمت</span>'}
               </div>
-              \${Number(price) > 0 ? '<button class="nc-prod-cart" onclick="addCartFromList(' + ncpEsc(JSON.stringify(p)) + ')" aria-label="افزودن به سبد"><i class="fas fa-bag-shopping"></i></button>' : '<a class="nc-prod-cart" href="/product/' + ncpEsc(p.slug) + '" aria-label="تماس برای خرید" title="تماس برای خرید"><i class="fas fa-phone"></i></a>'}
+              \${Number(price) > 0 ? '<button class="nc-prod-cart" onclick="addCartFromList(' + ncpEsc(JSON.stringify(p)) + ')" aria-label="افزودن به سبد"><i class="fas fa-cart-shopping"></i></button>' : '<a class="nc-prod-cart" href="/product/' + ncpEsc(p.slug) + '" aria-label="استعلام قیمت" title="استعلام قیمت"><i class="fas fa-phone"></i></a>'}
             </div>
             <div class="nc-prod-stock \${p.stock > 0 ? '' : 'out'}">\${p.stock > 0 ? 'موجود' : 'ناموجود'}</div>
           </div>
@@ -876,7 +778,7 @@ export function productsPage(query, reqOrigin = '') {
         }
         c.innerHTML = html;
       }
-      window.addCartFromList = (p) => window.NCPCart.add(p, 1, {});
+      window.addCartFromList = (p) => window.NCPCart.add(p, 1);
       /* addToCartQuick() now lives in /static/js/site.js (single source of truth,
          F7: it must unwrap { product, related } from /api/products/:slug). */
       // ---------- F4: mobile filter bottom-sheet ----------
@@ -890,37 +792,9 @@ export function productsPage(query, reqOrigin = '') {
       sheetOvl.addEventListener('click', closeSheet);
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
-      // size & color chip toggles
-      document.querySelectorAll('.nc-size-chip').forEach(function (ch) {
-        ch.addEventListener('click', function () {
-          var hid = document.getElementById('filter-size');
-          var on = ch.classList.contains('is-active');
-          document.querySelectorAll('.nc-size-chip').forEach(x => x.classList.remove('is-active'));
-          if (!on) { ch.classList.add('is-active'); hid.value = ch.dataset.size; } else { hid.value = ''; }
-          refreshFilterBadge();
-          if (!isPhone()) loadProducts(1);
-        });
-      });
-      document.querySelectorAll('.nc-color-dot').forEach(function (d) {
-        d.addEventListener('click', function () {
-          var hid = document.getElementById('filter-color');
-          var on = d.classList.contains('is-active');
-          document.querySelectorAll('.nc-color-dot').forEach(x => x.classList.remove('is-active'));
-          if (!on) { d.classList.add('is-active'); hid.value = d.dataset.color; } else { hid.value = ''; }
-          refreshFilterBadge();
-          if (!isPhone()) loadProducts(1);
-        });
-      });
-
       function activeFilterCount() {
-        var n = 0;
-        ['filter-q', 'filter-category', 'filter-brand', 'filter-min', 'filter-max'].forEach(function (id) {
-          if ((document.getElementById(id) && (document.getElementById(id).value || '').trim())) n++;
-        });
-        if (document.getElementById('filter-size') && document.getElementById('filter-size').value) n++;
-        if (document.getElementById('filter-color') && document.getElementById('filter-color').value) n++;
-        if (document.getElementById('filter-sort').value !== 'newest') n++;
-        return n;
+        return ['filter-q', 'filter-category', 'filter-brand'].filter(id => (document.getElementById(id).value || '').trim()).length
+             + (document.getElementById('filter-sort').value !== 'newest' ? 1 : 0);
       }
       // site.js is deferred, so formatPrice() may not exist yet when this
       // inline script runs — fall back to the raw number until it does.
@@ -933,7 +807,7 @@ export function productsPage(query, reqOrigin = '') {
       }
       function setCount(total) {
         const el = document.getElementById('shop-count');
-        if (el) el.textContent = total ? fp(total) + ' محصول' : '';
+        if (el) el.textContent = total ? fp(total) + ' کالا' : '';
       }
       window.__ncSetCount = setCount;
 
@@ -942,11 +816,6 @@ export function productsPage(query, reqOrigin = '') {
         document.getElementById('filter-q').value = '';
         document.getElementById('filter-category').value = '';
         document.getElementById('filter-brand').value = '';
-        document.getElementById('filter-min').value = '';
-        document.getElementById('filter-max').value = '';
-        document.getElementById('filter-size').value = '';
-        document.getElementById('filter-color').value = '';
-        document.querySelectorAll('.nc-size-chip, .nc-color-dot').forEach(x => x.classList.remove('is-active'));
         document.getElementById('filter-sort').value = 'newest';
         refreshFilterBadge(); closeSheet(); loadProducts(1);
       });
@@ -964,7 +833,7 @@ export function productsPage(query, reqOrigin = '') {
           const q = document.getElementById('filter-q').value;
           const category = document.getElementById('filter-category').value;
           const brand = document.getElementById('filter-brand').value;
-          const r = await axios.get('/api/products', { params: { q, category, brand, page: 1, limit: 12, min_price: (document.getElementById('filter-min')||{}).value || '', max_price: (document.getElementById('filter-max')||{}).value || '', size: (document.getElementById('filter-size')||{}).value || '', color: (document.getElementById('filter-color')||{}).value || '' } });
+          const r = await axios.get('/api/products', { params: { q, category, brand, page: 1, limit: 12 } });
           renderPagination(1, r.data.data.pages);
           if (window.__ncSetCount) window.__ncSetCount(r.data.data.total);
         } catch (e) { /* silent */ }
@@ -1025,7 +894,7 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
     const hasGroups = specGroups.some(g => g.name);
     const settings = getAllSettings();
     const torob = computeTorobProductData(p, { settings, reqOrigin });
-    const displayMainImg = (p.image && isValidRasterImageUrl(p.image)) ? p.image : (torob.mainImageRel || '/static/images/fx-p-tshirt-white.jpg');
+    const displayMainImg = (p.image && isValidRasterImageUrl(p.image)) ? p.image : (torob.mainImageRel || '/static/images/p1.svg');
     const validGallery = gallery.filter(g => g && g !== displayMainImg && isValidRasterImageUrl(g));
     const allImages = [displayMainImg, ...validGallery];
     // F1: all contact buttons on this page come from the admin-managed
@@ -1048,11 +917,6 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
         ? `<p class="nc-tax-note"><i class="fas fa-circle-info"></i> به قیمت این محصول ${formatPrice(taxPctPdp)}٪ مالیات بر ارزش افزوده تعلق می‌گیرد که در مرحله پرداخت به مبلغ نهایی اضافه می‌شود.</p>`
         : '';
     const faDate2 = (d) => { try { return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(d)); } catch (e) { return ''; } };
-    // SARV fashion variants: sizes (labels) & colors ({name,hex})
-    let sizes = [];
-    let colors = [];
-    try { sizes = (JSON.parse(p.sizes || '[]') || []).filter(s => typeof s === 'string' && s.trim()); } catch (e) { sizes = []; }
-    try { colors = (JSON.parse(p.colors || '[]') || []).filter(c => c && c.name); } catch (e) { colors = []; }
     const content = `
     <div class="nc-container nc-page">
       <nav class="nc-breadcrumb">
@@ -1099,8 +963,10 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
         </div>
 
         <!-- buy box (side) -->
-        <aside class="nc-buybox" data-product-id="${esc(torob.productId)}">
-          <div class="nc-buybox-guarantee"><i class="fas fa-shield-halved"></i> ${esc(torob.guarantee || 'ضمانت اصالت و کیفیت سِرو')}</div>
+        <!-- 2026-11-26: data-product-id removed — the product ID must never appear in the
+             page body (owner request). Torob reads it from <meta name="product_id"> in <head>. -->
+        <aside class="nc-buybox">
+          <div class="nc-buybox-guarantee"><i class="fas fa-shield-halved"></i> ${esc(torob.guarantee)}</div>
           <div class="nc-buybox-rows">
             ${has ? `
             <div class="nc-buybox-row"><span>قیمت:</span><b class="nc-buybox-old">${formatPrice(p.price)} تومان</b></div>
@@ -1114,22 +980,6 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
             ${p.stock > 0 ? `${formatPrice(p.stock)} عدد موجود در انبار` : 'ناموجود'}
           </div>
           ${(p.stock > 0 && Number(price) > 0) ? `
-          ${sizes.length ? `
-          <div class="nc-variant-block">
-            <div class="nc-variant-label">سایز <span id="size-selected-label" class="nc-variant-picked"></span></div>
-            <div class="nc-size-picker" id="size-picker">
-              ${sizes.map((s, i) => `<button type="button" class="nc-size-btn${sizes.length === 1 ? ' is-active' : ''}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}
-            </div>
-            <small class="nc-variant-hint">سایز مناسب خود را انتخاب کنید — تعویض تا ۷ روز</small>
-          </div>` : '<input type="hidden" id="pdp-size" value="">'}
-          ${colors.length ? `
-          <div class="nc-variant-block">
-            <div class="nc-variant-label">رنگ <span id="color-selected-label" class="nc-variant-picked"></span></div>
-            <div class="nc-color-picker" id="color-picker">
-              ${colors.map((c, i) => `<button type="button" class="nc-color-btn${colors.length === 1 ? ' is-active' : ''}" data-color="${esc(c.name)}" style="--sw:${esc(c.hex || '#999')}" title="${esc(c.name)}" aria-label="رنگ ${esc(c.name)}"></button>`).join('')}
-            </div>
-            <small class="nc-variant-hint">رنگ‌های اصلی محصول؛ تصویر نمایندهٔ رنگ‌ها است.</small>
-          </div>` : '<input type="hidden" id="pdp-color" value="">'}
           <div class="nc-buybox-qty">
             <div class="nc-qty">
               <button onclick="changeQty(-1)" aria-label="کاهش"><i class="fas fa-minus"></i></button>
@@ -1137,12 +987,12 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
               <button onclick="changeQty(1)" aria-label="افزایش"><i class="fas fa-plus"></i></button>
             </div>
           </div>
-          <button onclick="addNow()" class="nc-btn-primary nc-buybox-add"><i class="fas fa-bag-shopping ml-2"></i>افزودن به سبد خرید</button>` : (p.stock > 0 ? '<div class="nc-pdp-unavailable nc-price-ask-note"><i class="fas fa-circle-info ml-1"></i>برای خرید این محصول با پشتیبانی سِرو تماس بگیرید.</div>' : '<div class="nc-pdp-unavailable">این محصول در حال حاضر موجود نیست</div>')}
-          <a href="${esc(chatLink)}"${chatExternal ? ' target="_blank" rel="noopener"' : ''} class="nc-buybox-chat"><i class="fas fa-comments ml-2"></i>${esc(expertLabel)}</a>
-          <a href="/blog/size-guide-no-more-mistakes" class="nc-buybox-invoice"><i class="fas fa-ruler ml-2"></i>راهنمای انتخاب سایز</a>
+          <button onclick="addNow()" class="nc-btn-primary nc-buybox-add"><i class="fas fa-cart-plus ml-2"></i>افزودن به سبد خرید</button>` : (p.stock > 0 ? '<div class="nc-pdp-unavailable nc-price-ask-note"><i class="fas fa-circle-info ml-1"></i>قیمت این کالا متغیر است؛ برای استعلام قیمت و ثبت سفارش با کارشناسان تماس بگیرید.</div>' : '<div class="nc-pdp-unavailable">این محصول در حال حاضر موجود نیست</div>')}
+          <a href="${esc(chatLink)}"${chatExternal ? ' target="_blank" rel="noopener"' : ''} class="nc-buybox-chat"><i class="fas fa-headset ml-2"></i>${esc(expertLabel)}</a>
+          <a href="/cart" class="nc-buybox-invoice"><i class="fas fa-file-invoice ml-2"></i>دریافت پیش‌فاکتور</a>
           <div class="nc-pdp-trust">
-            <span><i class="fas fa-truck-fast"></i> ارسال رایگان بالای ۳ میلیون</span>
-            <span><i class="fas fa-rotate-left"></i> ۷ روز تعویض سایز</span>
+            <span><i class="fas fa-truck-fast"></i> ارسال سریع</span>
+            <span><i class="fas fa-rotate-left"></i> ۷ روز ضمانت بازگشت</span>
             <span><i class="fas fa-credit-card"></i> پرداخت امن</span>
           </div>
         </aside>
@@ -1204,36 +1054,7 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
       </div>` : ''}
     </div>
     <script>
-      var PRODUCT = ${safeJson({ id: p.id, name: p.name, slug: p.slug, image: displayMainImg, price: p.price, discount_price: p.discount_price, stock: p.stock, sizes, colors })};
-      function getSelectedSize() {
-        var active = document.querySelector('#size-picker .nc-size-btn.is-active');
-        if (active) return active.dataset.size || '';
-        var hid = document.getElementById('pdp-size');
-        return hid ? (hid.value || '') : '';
-      }
-      function getSelectedColor() {
-        var active = document.querySelector('#color-picker .nc-color-btn.is-active');
-        if (active) return active.dataset.color || '';
-        var hid = document.getElementById('pdp-color');
-        return hid ? (hid.value || '') : '';
-      }
-      // size & color pickers
-      document.querySelectorAll('#size-picker .nc-size-btn').forEach(function (b) {
-        b.addEventListener('click', function () {
-          document.querySelectorAll('#size-picker .nc-size-btn').forEach(function (x) { x.classList.remove('is-active'); });
-          b.classList.add('is-active');
-          var lbl = document.getElementById('size-selected-label');
-          if (lbl) lbl.textContent = '— ' + (b.dataset.size || '');
-        });
-      });
-      document.querySelectorAll('#color-picker .nc-color-btn').forEach(function (b) {
-        b.addEventListener('click', function () {
-          document.querySelectorAll('#color-picker .nc-color-btn').forEach(function (x) { x.classList.remove('is-active'); });
-          b.classList.add('is-active');
-          var lbl = document.getElementById('color-selected-label');
-          if (lbl) lbl.textContent = '— ' + (b.dataset.color || '');
-        });
-      });
+      var PRODUCT = ${safeJson({ id: p.id, name: p.name, slug: p.slug, image: displayMainImg, price: p.price, discount_price: p.discount_price, stock: p.stock })};
       function changeQty(d) {
         const i = document.getElementById('qty');
         let v = parseInt(i.value) + d;
@@ -1242,17 +1063,8 @@ export function productPage(slug, reqOrigin = '', opts = {}) {
         i.value = v;
       }
       function addNow() {
-        // SARV fashion: a product with sizes MUST have an explicit size choice
-        var sizesArr = PRODUCT.sizes || [];
-        var size = getSelectedSize();
-        if (sizesArr.length && !size) {
-          toast('لطفاً ابتدا سایز را انتخاب کنید', 'warning');
-          var sp = document.getElementById('size-picker');
-          if (sp) { sp.classList.add('nc-variant-error'); setTimeout(function () { sp.classList.remove('nc-variant-error'); }, 1200); }
-          return;
-        }
-        var q = parseInt(document.getElementById('qty').value) || 1;
-        window.NCPCart.add(PRODUCT, q, { size: size, color: getSelectedColor() });
+        const q = parseInt(document.getElementById('qty').value) || 1;
+        window.NCPCart.add(PRODUCT, q);
       }
       /* addToCartQuick() now lives in /static/js/site.js (single source of truth,
          F7: it must unwrap { product, related } from /api/products/:slug). */
@@ -1413,11 +1225,11 @@ export function blogListPage(reqOrigin = '') {
       <div class="nc-articles">
         ${posts.map(p => {
             const rawC = String(p.cover_image || '').trim();
-            const cImg = (rawC && (/\.svg$/i.test(rawC.split('?')[0]) || isValidRasterImageUrl(rawC))) ? rawC : '/static/images/fx-blog-1.jpg';
+            const cImg = (rawC && (/\.svg$/i.test(rawC.split('?')[0]) || isValidRasterImageUrl(rawC))) ? rawC : '/static/images/blog1.svg';
             return `
           <a href="/blog/${esc(p.slug)}" class="nc-article">
             <div class="nc-article-img">
-              ${ncImg(cImg, { cls: 'nc-article-cover-el', alt: p.title || 'مقاله', sizes: '(max-width:768px) 94vw, 390px', ratio: false, fallback: '/static/images/fx-blog-1.jpg' })}
+              ${ncImg(cImg, { cls: 'nc-article-cover-el', alt: p.title || 'مقاله', sizes: '(max-width:768px) 94vw, 390px', ratio: false, fallback: '/static/images/blog1.svg' })}
               <span class="nc-article-cat"><i class="fas fa-newspaper"></i> ${esc(p.category || 'مقاله')}</span>
             </div>
             <div class="nc-article-body">
@@ -1441,7 +1253,7 @@ export function blogPostPage(slug, reqOrigin = '', opts = {}) {
     }
     const comments = db.prepare(`SELECT id, author_name, content, created_at FROM comments WHERE post_id = ? AND status = 'approved' ORDER BY created_at DESC`).all(post.id);
     const rawCover = String(post.cover_image || '').trim();
-    const coverImg = (rawCover && (/\.svg$/i.test(rawCover.split('?')[0]) || isValidRasterImageUrl(rawCover))) ? rawCover : '/static/images/fx-blog-1.jpg';
+    const coverImg = (rawCover && (/\.svg$/i.test(rawCover.split('?')[0]) || isValidRasterImageUrl(rawCover))) ? rawCover : '/static/images/blog1.svg';
     const cleanBodyHtml = stripDuplicateLeadingH1(sanitizeHtml(post.content), post.title);
     const ogImg = isValidRasterImageUrl(coverImg) ? coverImg : '';
     const content = `
@@ -1452,8 +1264,8 @@ export function blogPostPage(slug, reqOrigin = '', opts = {}) {
         <span>${esc(post.title)}</span>
       </nav>
       <figure class="nc-blogpost-cover">
-        ${ncImg(coverImg, { cls: 'nc-blogpost-cover-backdrop', alt: '', sizes: '(max-width:860px) 95vw, 820px', loading: 'eager', ratio: false, attrs: 'aria-hidden="true"', fallback: '/static/images/fx-blog-1.jpg' })}
-        ${ncImg(coverImg, { cls: 'nc-blogpost-cover-img', alt: post.title || 'تصویر مقاله', sizes: '(max-width:860px) 95vw, 820px', lcp: true, loading: 'eager', ratio: false, fallback: '/static/images/fx-blog-1.jpg' })}
+        ${ncImg(coverImg, { cls: 'nc-blogpost-cover-backdrop', alt: '', sizes: '(max-width:860px) 95vw, 820px', loading: 'eager', ratio: false, attrs: 'aria-hidden="true"', fallback: '/static/images/blog1.svg' })}
+        ${ncImg(coverImg, { cls: 'nc-blogpost-cover-img', alt: post.title || 'تصویر مقاله', sizes: '(max-width:860px) 95vw, 820px', lcp: true, loading: 'eager', ratio: false, fallback: '/static/images/blog1.svg' })}
       </figure>
       ${String(post.category || '').trim() ? `<span class="nc-blogpost-cat">${esc(post.category)}</span>` : ''}
       <h1 class="nc-blogpost-title">${esc(post.title)}</h1>
@@ -1512,12 +1324,12 @@ export function blogPostPage(slug, reqOrigin = '', opts = {}) {
         '@type': 'BlogPosting',
         headline: post.title,
         description: post.excerpt || stripTags(cleanBodyHtml).slice(0, 180),
-        image: ogImg ? (reqOrigin ? reqOrigin.replace(/\/$/, '') + ogImg : 'https://sarvstyle.ir' + ogImg) : 'https://sarvstyle.ir/static/images/og-default.png',
+        image: ogImg ? (reqOrigin ? reqOrigin.replace(/\/$/, '') + ogImg : 'https://radys.ir' + ogImg) : 'https://radys.ir/static/images/og-logo.png',
         datePublished: post.created_at || undefined,
         dateModified: post.updated_at || post.created_at || undefined,
-        author: { '@type': 'Organization', name: 'سِرو' },
-        publisher: { '@type': 'Organization', name: 'سِرو' },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://sarvstyle.ir/blog/' + encodeURIComponent(post.slug) },
+        author: { '@type': 'Organization', name: 'رادیس' },
+        publisher: { '@type': 'Organization', name: 'رادیس' },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://radys.ir/blog/' + encodeURIComponent(post.slug) },
     })}</script>`;
     return siteLayout({ title: post.title, description: post.excerpt || '', ogImage: ogImg, ogType: 'article', currentPath: '/blog/' + post.slug, reqOrigin, extraHead: blogJsonLd }, content);
 }
@@ -1531,57 +1343,51 @@ export function cartPage(reqOrigin = '') {
       <div id="cart-content"></div>
     </div>
     <script>
-      var SHIPPING = ${parseInt(settings.shipping_cost || '68000')};
+      var SHIPPING = ${parseInt(settings.shipping_cost || '500000')};
       function renderCart() {
         const items = window.NCPCart.get();
         const c = document.getElementById('cart-content');
         if (!items.length) {
-          c.innerHTML = '<div class="nc-empty-box"><i class="fas fa-bag-shopping"></i><p>سبد خرید شما خالی است</p><a href="/products" class="nc-btn-primary">مشاهدهٔ محصولات</a></div>';
+          c.innerHTML = '<div class="nc-empty-box"><i class="fas fa-cart-shopping"></i><p>سبد خرید شما خالی است</p><a href="/products" class="nc-btn-primary">مشاهده محصولات</a></div>';
           return;
         }
         const subtotal = window.NCPCart.subtotal();
-        const freeAt = 3000000;
-        const ship = subtotal >= freeAt ? 0 : SHIPPING;
-        const remaining = Math.max(0, freeAt - subtotal);
-        const total = subtotal + ship;
+        const total = subtotal + SHIPPING;
         c.innerHTML = \`
-          \${remaining > 0 ? '<div class="nc-ship-hint"><i class="fas fa-truck-fast"></i> فقط <b>' + formatPrice(remaining) + ' تومان</b> تا ارسال رایگان باقی مانده است.</div>' : '<div class="nc-ship-hint ok"><i class="fas fa-circle-check"></i> تبریک! ارسال این سفارش رایگان است.</div>'}
           <div class="nc-cart-grid">
             <div class="nc-cart-items">
               \${items.map(it => \`
                 <div class="nc-cart-item">
                   <a href="/product/\${ncpEsc(it.slug)}" class="nc-cart-item-thumb" aria-label="\${ncpEsc(it.name)}">
-                    <img loading="lazy" decoding="async" src="\${ncpEsc(it.image || '/static/images/fx-p-tshirt-white.jpg')}" alt="\${ncpEsc(it.name)}" onerror="this.onerror=null;this.src='/static/images/fx-p-tshirt-white.jpg'">
+                    <img loading="lazy" decoding="async" src="\${ncpEsc(it.image || '/static/images/p1.svg')}" alt="\${ncpEsc(it.name)}" onerror="this.onerror=null;this.src='/static/images/p1.svg'">
                   </a>
                   <div class="nc-cart-item-info">
                     <a href="/product/\${ncpEsc(it.slug)}" class="nc-cart-item-name">\${ncpEsc(it.name)}</a>
-                    \${(it.size || it.color) ? '<div class="nc-cart-item-variant">' + (it.size ? '<span>سایز: <b>' + ncpEsc(it.size) + '</b></span>' : '') + (it.color ? '<span>رنگ: <b>' + ncpEsc(it.color) + '</b></span>' : '') + '</div>' : ''}
                     <div class="nc-cart-item-unit">قیمت واحد: <b>\${formatPrice(it.price)}</b> تومان</div>
                   </div>
                   <div class="nc-qty sm nc-cart-qty">
-                    <button type="button" onclick="updQty('\${ncpEsc(it.key)}', \${it.quantity - 1})" aria-label="کاهش"><i class="fas fa-minus"></i></button>
+                    <button type="button" onclick="updQty(\${it.product_id}, \${it.quantity - 1})" aria-label="کاهش"><i class="fas fa-minus"></i></button>
                     <span>\${formatPrice(it.quantity)}</span>
-                    <button type="button" onclick="updQty('\${ncpEsc(it.key)}', \${it.quantity + 1})" aria-label="افزایش"><i class="fas fa-plus"></i></button>
+                    <button type="button" onclick="updQty(\${it.product_id}, \${it.quantity + 1})" aria-label="افزایش"><i class="fas fa-plus"></i></button>
                   </div>
                   <div class="nc-cart-item-total">
                     <div class="nc-cart-item-sum">\${formatPrice(it.price * it.quantity)} <small>تومان</small></div>
-                    <button type="button" onclick="rem('\${ncpEsc(it.key)}')" class="nc-cart-remove"><i class="fas fa-trash"></i> حذف</button>
+                    <button type="button" onclick="rem(\${it.product_id})" class="nc-cart-remove"><i class="fas fa-trash"></i> حذف</button>
                   </div>
                 </div>
               \`).join('')}
             </div>
             <div class="nc-cart-summary">
               <h3>خلاصه سفارش</h3>
-              <div class="nc-sum-row"><span>جمع کالاها</span><span>\${formatPrice(subtotal)} تومان</span></div>
-              <div class="nc-sum-row"><span>هزینه ارسال</span><span>\${ship === 0 ? '<b class="nc-free">رایگان</b>' : formatPrice(ship) + ' تومان'}</span></div>
+              <div class="nc-sum-row"><span>جمع کل</span><span>\${formatPrice(subtotal)} تومان</span></div>
+              <div class="nc-sum-row"><span>هزینه ارسال</span><span>\${formatPrice(SHIPPING)} تومان</span></div>
               <div class="nc-sum-row total"><span>قابل پرداخت</span><span>\${formatPrice(total)} تومان</span></div>
               <a href="/checkout" class="nc-btn-primary w-full">تکمیل خرید <i class="fas fa-arrow-left mr-2"></i></a>
-              <a href="/products" class="nc-link-btn w-full mt-2">ادامه خرید</a>
             </div>
           </div>\`;
       }
-      window.updQty = (key, q) => { window.NCPCart.update(key, q); renderCart(); };
-      window.rem = (key) => { window.NCPCart.remove(key); renderCart(); toast('از سبد حذف شد', 'success'); };
+      window.updQty = (id, q) => { window.NCPCart.update(id, q); renderCart(); };
+      window.rem = (id) => { window.NCPCart.remove(id); renderCart(); toast('از سبد حذف شد', 'success'); };
       ncpReady(renderCart);
     </script>
   `;
@@ -1617,8 +1423,8 @@ export function checkoutPage(reqOrigin = '') {
         });
     }
     methods.push({
-        v: 'cod', i: 'fas fa-handshake', t: 'پرداخت در محل / هماهنگی تلفنی',
-        d: 'کارشناسان سِرو برای هماهنگی پرداخت و ارسال با شما تماس می‌گیرند.', extra: ''
+        v: 'cod', i: 'fas fa-handshake', t: 'هماهنگی با کارشناس فروش',
+        d: 'کارشناسان ما برای تسویه و روش پرداخت با شما تماس می‌گیرند.', extra: ''
     });
     let payBlock = '<div class="nc-paymethods"><h3><i class="fas fa-credit-card"></i> روش پرداخت</h3>';
     methods.forEach((m, ix) => {
@@ -1641,13 +1447,12 @@ export function checkoutPage(reqOrigin = '') {
       <div id="checkout-root"></div>
     </div>
     <script>
-      var SHIPPING = ${parseInt(settings.shipping_cost || '68000')};
-      var FREE_AT = 3000000;
+      var SHIPPING = ${parseInt(settings.shipping_cost || '500000')};
       async function renderCheckout() {
         const root = document.getElementById('checkout-root');
         const items = window.NCPCart.get();
         if (!items.length) {
-          root.innerHTML = '<div class="nc-empty-box"><i class="fas fa-bag-shopping"></i><p>سبد خرید شما خالی است</p><a href="/products" class="nc-btn-primary">مشاهدهٔ محصولات</a></div>';
+          root.innerHTML = '<div class="nc-empty-box"><i class="fas fa-cart-shopping"></i><p>سبد خرید شما خالی است</p><a href="/products" class="nc-btn-primary">مشاهده محصولات</a></div>';
           return;
         }
         let user = window.NCPAuth.getUser();
@@ -1655,8 +1460,7 @@ export function checkoutPage(reqOrigin = '') {
           try { const r = await axios.get('/api/auth/me'); user = r.data.data || user; } catch {}
         }
         const subtotal = window.NCPCart.subtotal();
-        const ship = subtotal >= FREE_AT ? 0 : SHIPPING;
-        const total = subtotal + ship;
+        const total = subtotal + SHIPPING;
         root.innerHTML = \`
           <div class="nc-checkout-grid">
             <form id="checkout-form" class="nc-checkout-form">
@@ -1679,10 +1483,10 @@ export function checkoutPage(reqOrigin = '') {
             <div class="nc-cart-summary">
               <h3>سفارش شما (\${formatPrice(items.length)} قلم)</h3>
               <div class="nc-checkout-items">
-                \${items.map(it => \`<div class="nc-checkout-line"><span class="nc-checkout-line-name">\${ncpEsc(it.name)}\${(it.size || it.color) ? '<small class="nc-line-variant">' + (it.size ? 'سایز ' + ncpEsc(it.size) : '') + (it.size && it.color ? ' • ' : '') + (it.color ? 'رنگ ' + ncpEsc(it.color) : '') + '</small>' : ''} <b>× \${formatPrice(it.quantity)}</b></span><span class="nc-checkout-line-price">\${formatPrice(it.price * it.quantity)} <small>تومان</small></span></div>\`).join('')}
+                \${items.map(it => \`<div class="nc-checkout-line"><span class="nc-checkout-line-name">\${ncpEsc(it.name)} <b>× \${formatPrice(it.quantity)}</b></span><span class="nc-checkout-line-price">\${formatPrice(it.price * it.quantity)} <small>تومان</small></span></div>\`).join('')}
               </div>
-              <div class="nc-sum-row"><span>جمع کالاها</span><span>\${formatPrice(subtotal)} تومان</span></div>
-              <div class="nc-sum-row"><span>ارسال</span><span>\${ship === 0 ? '<b class="nc-free">رایگان</b>' : formatPrice(ship) + ' تومان'}</span></div>
+              <div class="nc-sum-row"><span>جمع کل</span><span>\${formatPrice(subtotal)} تومان</span></div>
+              <div class="nc-sum-row"><span>ارسال</span><span>\${formatPrice(SHIPPING)} تومان</span></div>
               <div class="nc-sum-row total"><span>قابل پرداخت</span><span>\${formatPrice(total)} تومان</span></div>
               <div class="nc-sum-secure"><i class="fas fa-lock"></i>اطلاعات شما محفوظ است و فقط برای پردازش سفارش استفاده می‌شود.</div>
             </div>
@@ -1701,8 +1505,7 @@ export function checkoutPage(reqOrigin = '') {
         e.preventDefault();
         const fd = new FormData(e.target);
         const data = Object.fromEntries(fd.entries());
-        // SARV fashion: size & color travel with each cart line
-        data.items = window.NCPCart.get().map(i => ({ product_id: i.product_id, quantity: i.quantity, size: i.size || '', color: i.color || '' }));
+        data.items = window.NCPCart.get().map(i => ({ product_id: i.product_id, quantity: i.quantity }));
         if (window.ncpGetTorobClid) { const tc = window.ncpGetTorobClid(); if (tc) data.torob_clid = tc; }
         if (data.customer_phone && window.ncpNormalizePhone) data.customer_phone = window.ncpNormalizePhone(data.customer_phone);
         const btn = e.target.querySelector('button[type=submit]');
@@ -1868,7 +1671,7 @@ export function loginPage() {
         <div class="nc-auth-head">
           <div class="nc-auth-icon"><i class="fas fa-right-to-bracket"></i></div>
           <h1>ورود به حساب</h1>
-          <p>به فروشگاه سِرو خوش آمدید</p>
+          <p>به فروشگاه رادیس خوش آمدید</p>
         </div>
 
         <div class="nc-auth-tabs" role="tablist" aria-label="روش ورود">
@@ -2085,7 +1888,7 @@ export function accountPage() {
           { k: 'tickets', l: 'تیکت‌های من', i: 'fa-headset' },
           { k: 'password', l: hasPw ? 'تغییر رمز عبور' : 'تعیین رمز عبور', i: hasPw ? 'fa-key' : 'fa-lock-open' }
         ];
-        const uname = (me && (me.full_name || me.company)) || 'کاربر سِرو';
+        const uname = (me && (me.full_name || me.company)) || 'کاربر رادیس';
         const uid = (me && me.phone) ? me.phone : (isPhoneAcc ? '' : ((me && me.email) || ''));
         const initial = ncpEsc(String(uname).trim().charAt(0) || 'ن');
         root.innerHTML = \`
@@ -2310,17 +2113,17 @@ export function aboutPage() {
     const mission = getPage('about', 'mission');
     const whyUs = getBlocks('about', 'why_us');
     const whyFallback = [
-        { title: 'پارچهٔ درجه‌یک با تامین‌کنندگان ثابت' },
-        { title: 'کنترل کیفی تک‌به‌تک پیش از ارسال' },
-        { title: 'طراحی مینیمال و ماندگار' },
-        { title: 'تعویض سایز آسان تا ۷ روز' },
-        { title: 'بسته‌بندی شکیل و ارسال سریع' }
+        { title: 'تضمین اصالت کالا' },
+        { title: 'گارانتی معتبر و خدمات پس از فروش' },
+        { title: 'مشاوره فنی رایگان' },
+        { title: 'ارسال سریع به سراسر کشور' },
+        { title: 'قیمت‌گذاری شفاف و رقابتی' }
     ];
     const whyItems = whyUs.length ? whyUs : whyFallback;
-    const introTitle = intro?.title || `درباره ${settings.site_name || 'سِرو'}`;
-    const introBody = intro?.body || `${settings.site_name || 'سِرو'} یک برند پوشاک ایرانی است که با تمرکز بر پارچهٔ درجه‌یک، دوخت تمیز و طراحی مینیمال، لباس‌های هر روز و مجلسی را برای خانم‌ها و آقایان تولید می‌کند.`;
-    const missionTitle = mission?.title || 'فلسفهٔ طراحی ما';
-    const missionBody = mission?.body || 'ما معتقدیم لباس خوب سه ویژگی دارد: راحت است، بعد از ده بار شست‌وشو هم سرِ حرفش می‌ماند، و با بقیهٔ کمد شما ست می‌شود. همهٔ کالکشن‌های سِرو حول یک پالت رنگی مشترک طراحی می‌شوند.';
+    const introTitle = intro?.title || `درباره ${settings.site_name || 'رادیس'}`;
+    const introBody = intro?.body || `${settings.site_name || 'رادیس'} یک فروشگاه آنلاین تخصصی B2B در زمینه تجهیزات شبکه است که هدف آن ارائه راهکارهای زیرساختی شبکه برای سازمان‌ها، کسب‌وکارها و متخصصان IT می‌باشد.`;
+    const missionTitle = mission?.title || 'ماموریت ما';
+    const missionBody = mission?.body || 'عرضه تجهیزات اصلی و گارانتی‌دار از برندهای مطرح جهان نظیر Cisco، Mikrotik، HP، Juniper، Fortinet و Ubiquiti همراه با مشاوره فنی تخصصی.';
     // Animated stat counters (count-up on scroll into view)
     let productCount = 0;
     try {
@@ -2328,10 +2131,10 @@ export function aboutPage() {
     }
     catch (e) { productCount = 0; }
     const stats = [
-        { value: parseInt(settings.stat_years || '12', 10) || 12, suffix: '+', label: 'سال تجربه', icon: 'fa-award' },
-        { value: parseInt(settings.stat_customers || '4800', 10) || 4800, suffix: '+', label: 'مشتری وفادار', icon: 'fa-users' },
-        { value: Math.max(productCount, parseInt(settings.stat_products || '0', 10) || 0), suffix: '+', label: 'مدل فعال', icon: 'fa-shirt' },
-        { value: parseInt(settings.stat_projects || '32000', 10) || 32000, suffix: '+', label: 'سفارش موفق', icon: 'fa-bag-shopping' }
+        { value: parseInt(settings.stat_years || '25', 10) || 25, suffix: '+', label: 'سال تجربه', icon: 'fa-award' },
+        { value: parseInt(settings.stat_customers || '4800', 10) || 4800, suffix: '+', label: 'مشتری راضی', icon: 'fa-users' },
+        { value: Math.max(productCount, parseInt(settings.stat_products || '0', 10) || 0), suffix: '+', label: 'محصول فعال', icon: 'fa-boxes-stacked' },
+        { value: parseInt(settings.stat_projects || '650', 10) || 650, suffix: '+', label: 'پروژه اجرا شده', icon: 'fa-diagram-project' }
     ];
     const content = `
     <div class="nc-container nc-page nc-narrow">
@@ -2433,15 +2236,6 @@ export function termsPage() {
 // ===== Contact =====
 export function contactPage() {
     const settings = getAllSettings();
-    // SARV FAQ — پرسش‌های متداول خرید (id="faq" تا لینک فوتر هم مستقیم برسد)
-    const faqs = [
-        { q: 'سفارش من چه زمانی ارسال می‌شود؟', a: 'سفارش‌های ثبت‌شده تا ساعت ۱۴، همان روز و سفارش‌های بعد از آن، روز کاری بعد پردازش می‌شوند. تهران با پیک و شهرستان با پست پیشتاز یا تیپاکس ارسال می‌شود.' },
-        { q: 'هزینهٔ ارسال چقدر است؟', a: 'هزینهٔ ارسال ۶۸٬۰۰۰ تومان است و برای خریدهای بالای ۳٬۰۰۰٬۰۰۰ تومان رایگان محاسبه می‌شود.' },
-        { q: 'اگر سایز لباس مناسب نبود چه کنم؟', a: 'تا هفت روز پس از دریافت، می‌توانید سایز را تعویض کنید؛ کافی است محصول استفاده‌نشده و پلاک‌ها سر جایشان باشند. از طریق پنل کاربری یا پشتیبانی درخواست تعویض ثبت کنید.' },
-        { q: 'امکان بازگشت کالا و بازگشت وجه وجود دارد؟', a: 'بله؛ در همان بازهٔ هفت روز، اگر محصول استفاده نشده باشد قابل بازگشت است و وجه ظرف ۷۲ ساعت کاری به حساب شما برمی‌گردد.' },
-        { q: 'چطور سایز درست را انتخاب کنم؟', a: 'در صفحهٔ هر محصول سایزهای موجود آمده و در «راهنمای انتخاب سایز» مجله، روش اندازه‌گیری دقیق با متر را توضیح داده‌ایم.' },
-        { q: 'خرید عمده یا همکاری در فروش دارید؟', a: 'برای خرید عمده و همکاری، از طریق فرم همین صفحه درخواست خود را ثبت کنید یا با شمارهٔ پشتیبانی تماس بگیرید.' },
-    ];
     const content = `
     <div class="nc-container nc-page">
       <nav class="nc-breadcrumb"><a href="/">خانه</a> <i class="fas fa-angle-left"></i> <span>تماس با ما</span></nav>
@@ -2450,11 +2244,10 @@ export function contactPage() {
         <div class="nc-static-card">
           <h2 class="nc-card-title">اطلاعات تماس</h2>
           <ul class="nc-contact-list">
-            <li><span class="nc-contact-ico"><i class="fas fa-phone"></i></span><div><div class="nc-contact-label">تلفن پشتیبانی</div><div class="nc-contact-val">${esc(settings.phone || '۰۲۱-۹۱۰۰۹۱۰۰')}</div></div></li>
-            <li><span class="nc-contact-ico"><i class="fas fa-mobile-screen"></i></span><div><div class="nc-contact-label">موبایل</div><div class="nc-contact-val">${esc(settings.mobile || '۰۹۱۲-۳۴۵-۶۷۸۹')}</div></div></li>
-            <li><span class="nc-contact-ico"><i class="fas fa-envelope"></i></span><div><div class="nc-contact-label">ایمیل</div><div class="nc-contact-val">${esc(settings.email || 'hello@sarvstyle.ir')}</div></div></li>
-            <li><span class="nc-contact-ico"><i class="fas fa-location-dot"></i></span><div><div class="nc-contact-label">آدرس</div><div class="nc-contact-val">${esc(settings.address || 'تهران، خیابان ولیعصر، برج آفتاب')}</div></div></li>
-            <li><span class="nc-contact-ico"><i class="far fa-clock"></i></span><div><div class="nc-contact-label">ساعات پاسخگویی</div><div class="nc-contact-val">شنبه تا پنجشنبه، ۱۰ تا ۲۰</div></div></li>
+            <li><span class="nc-contact-ico"><i class="fas fa-phone"></i></span><div><div class="nc-contact-label">تلفن</div><div class="nc-contact-val">${esc(settings.phone || '۰۲۱-۹۱۰۰۱۰۰۰')}</div></div></li>
+            <li><span class="nc-contact-ico"><i class="fas fa-mobile-screen"></i></span><div><div class="nc-contact-label">موبایل</div><div class="nc-contact-val">${esc(settings.mobile || '۰۹۱۲۰۰۰۰۰۰۰')}</div></div></li>
+            <li><span class="nc-contact-ico"><i class="fas fa-envelope"></i></span><div><div class="nc-contact-label">ایمیل</div><div class="nc-contact-val">${esc(settings.email || 'info@example.com')}</div></div></li>
+            <li><span class="nc-contact-ico"><i class="fas fa-location-dot"></i></span><div><div class="nc-contact-label">آدرس</div><div class="nc-contact-val">${esc(settings.address || 'تهران، خیابان ولیعصر')}</div></div></li>
           </ul>
         </div>
         <div class="nc-form-card">
@@ -2469,18 +2262,6 @@ export function contactPage() {
             <textarea name="body" rows="5" placeholder="متن پیام *" required class="nc-input"></textarea>
             <button type="submit" class="nc-btn-primary nc-btn-block">ارسال پیام</button>
           </form>
-        </div>
-      </div>
-
-      <div class="nc-faq" id="faq">
-        <h2><span class="nc-sh-title">پرسش‌های متداول</span></h2>
-        <p class="nc-page-desc">سریع‌ترین پاسخ‌ها به پرتکرارترین سوال‌های خرید از سِرو. اگر پاسخ سوال شما اینجا نبود، پیام بدهید.</p>
-        <div class="nc-faq-list">
-          ${faqs.map((f, i) => `
-          <details class="nc-faq-item"${i === 0 ? ' open' : ''}>
-            <summary>${esc(f.q)}<i class="fas fa-angle-down"></i></summary>
-            <p>${esc(f.a)}</p>
-          </details>`).join('')}
         </div>
       </div>
     </div>
@@ -2599,7 +2380,7 @@ export function homeLandingPage(slug, reqOrigin = '') {
     const content = `
     <!-- landing hero -->
     <section class="nc-container">
-      <div class="nc-landing-hero${(hp.hero_image && isValidRasterImageUrl(hp.hero_image)) ? ' has-img' : ''}"${(hp.hero_image && isValidRasterImageUrl(hp.hero_image)) ? ` style="background-image:linear-gradient(120deg,rgba(23,22,26,.82),rgba(52,45,38,.86)),url('${esc(bestUrl(hp.hero_image, 1200))}')"` : ''}>
+      <div class="nc-landing-hero${(hp.hero_image && isValidRasterImageUrl(hp.hero_image)) ? ' has-img' : ''}"${(hp.hero_image && isValidRasterImageUrl(hp.hero_image)) ? ` style="background-image:linear-gradient(120deg,rgba(29,110,245,.82),rgba(44,26,138,.86)),url('${esc(bestUrl(hp.hero_image, 1200))}')"` : ''}>
         <div class="nc-landing-hero-text">
           <h1>${esc(hp.hero_title || hp.title)}</h1>
           ${hp.hero_sub || hp.tagline ? `<p>${esc(hp.hero_sub || hp.tagline)}</p>` : ''}
@@ -2621,7 +2402,7 @@ export function homeLandingPage(slug, reqOrigin = '') {
       </div>
     </section>` : ''}
     ${rail('hl-featured', 'fa-bolt', 'پیشنهاد ویژه ' + hp.title, featured)}
-    ${rail('hl-latest', 'fa-wand-magic-sparkles', 'جدیدترین‌ها', latest)}
+    ${rail('hl-latest', 'fa-sparkles', 'جدیدترین‌ها', latest)}
     ${rail('hl-popular', 'fa-star', 'پربازدیدترین‌ها', popular)}
     ${brands.length ? `
     <section class="nc-container">

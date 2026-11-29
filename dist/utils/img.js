@@ -23,15 +23,15 @@ const ROOT_DIR = path.resolve(HERE, '../..');
 const MANIFEST_FILE = path.resolve(ROOT_DIR, 'public/static/rimg/manifest.json');
 
 const CATEGORY_FALLBACK_IMAGES = {
-    'dresses': '/static/images/fx-p-mantle-navy.jpg',
-    'tops': '/static/images/fx-p-blouse-white.jpg',
-    'women': '/static/images/fx-p-coatw-camel.jpg',
-    'tshirts': '/static/images/fx-p-tshirt-white.jpg',
-    'pants': '/static/images/fx-p-jeans-indigo.jpg',
-    'hoodies': '/static/images/fx-p-hoodie-black.jpg',
-    'men': '/static/images/fx-p-shirt-blue.jpg',
-    'shoes': '/static/images/fx-p-sneakers-white.jpg',
-    'accessories': '/static/images/fx-p-bag-black.jpg',
+    'routers': '/static/images/prod-router4g.jpg',
+    'switches': '/static/images/prod-switch8.jpg',
+    'amad-racks': '/static/images/prod-rack.jpg',
+    'wall-racks': '/static/images/prod-rack.jpg',
+    'standing-racks': '/static/images/prod-rack.jpg',
+    'rack-accessories': '/static/images/prod-patchpanel.jpg',
+    'passive': '/static/images/prod-cat6.jpg',
+    'ebox': '/static/images/prod-cambox.jpg',
+    'adapters': '/static/images/prod-adapter.jpg',
 };
 
 /**
@@ -74,7 +74,7 @@ export function localImageExists(src) {
 
 /**
  * Resolve a guaranteed-existing raster image path for a product (for Torob / OG / JSON-LD).
- * Priority: main image -> gallery images -> category image -> high-res category/brand fallback -> og-default.png.
+ * Priority: main image -> gallery images -> category image -> high-res category/brand fallback -> og-logo.png.
  */
 export function resolveProductImage(product, galleryList = []) {
     const candidates = [];
@@ -98,7 +98,7 @@ export function resolveProductImage(product, galleryList = []) {
     if (product && product.category_image && localImageExists(product.category_image)) {
         return normalize(product.category_image);
     }
-    return '/static/images/og-default.png';
+    return '/static/images/og-logo.png';
 }
 
 let MANIFEST = {};
@@ -216,7 +216,7 @@ export function ncImg(src, opts = {}) {
     if (fetchpriority) out += ` fetchpriority="${attrEsc(fetchpriority)}"`;
     if (style) out += ` style="${attrEsc(style)}"`;
     if (!/\bonerror\s*=/i.test(attrs)) {
-        const fb = opts.fallback || '/static/images/fx-p-tshirt-white.jpg';
+        const fb = opts.fallback || '/static/images/p1.svg';
         if (url !== fb) out += ` onerror="this.onerror=null;this.removeAttribute('srcset');this.src='${attrEsc(fb)}'"`;
     }
     if (attrs) out += ' ' + attrs;

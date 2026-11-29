@@ -28,7 +28,7 @@ const RAW_IP_HOST_RE = /^https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/|$)/i;
 const LOCAL_HOST_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(?:\/|$)/i;
 
 /**
- * Clean public site base URL (e.g. "https://sarvstyle.ir").
+ * Clean public site base URL (e.g. "https://radys.ir").
  * Ignores raw IP addresses (like http://185.250.249.187:8090) or localhost in `settings.site_url`
  * when a real domain is available from the incoming request Host header or PUBLIC_SITE_URL env.
  */
@@ -49,7 +49,7 @@ export function resolveSiteBaseUrl(settings = null, reqOrigin = '') {
         return cleanReq;
     if (cfgUrl && /^https?:\/\//i.test(cfgUrl))
         return cfgUrl;
-    return 'https://sarvstyle.ir';
+    return 'https://radys.ir';
 }
 
 export function requestOriginFromHono(c) {
@@ -71,7 +71,7 @@ export function toAbsoluteUrl(urlOrPath, baseUrl) {
         return '';
     if (/^https?:\/\//i.test(raw))
         return raw;
-    const base = String(baseUrl || 'https://sarvstyle.ir').replace(/\/+$/, '');
+    const base = String(baseUrl || 'https://radys.ir').replace(/\/+$/, '');
     return base + (raw.startsWith('/') ? raw : '/' + raw);
 }
 export function formatPrice(n) {

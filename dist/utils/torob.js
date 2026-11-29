@@ -13,20 +13,20 @@ const PERSISTENT_UPLOADS = path.join(ROOT, 'uploads');
  * Default raster fallback image for crawlers (Torob / Google / Telegram / WhatsApp).
  * Never use .svg for Torob or OpenGraph because crawlers require JPEG/PNG/WebP.
  */
-export const DEFAULT_RASTER_PRODUCT_IMAGE = '/static/images/og-default.png';
+export const DEFAULT_RASTER_PRODUCT_IMAGE = '/static/images/og-logo.png';
 
 /**
  * Category-aware high-resolution raster fallback map when a product has no local image file.
  */
 const CATEGORY_FALLBACK_IMAGES = [
-    { match: /مانتو|پیراهن|پالتو|dress|manteau|coat/i, img: '/static/images/fx-p-mantle-navy.jpg' },
-    { match: /شومیز|بلوز|blouse|shirt/i, img: '/static/images/fx-p-blouse-white.jpg' },
-    { match: /تی‌شرت|تیشرت|t-?shirt|پولو/i, img: '/static/images/fx-p-tshirt-white.jpg' },
-    { match: /هودی|سویشرت|hoodie|sweat/i, img: '/static/images/fx-p-hoodie-black.jpg' },
-    { match: /شلوار|جین|jeans|pants|trouser/i, img: '/static/images/fx-p-jeans-indigo.jpg' },
-    { match: /کفش|کتانی|بوت|shoes|sneaker|boot/i, img: '/static/images/fx-p-sneakers-white.jpg' },
-    { match: /کیف|bag/i, img: '/static/images/fx-p-bag-black.jpg' },
-    { match: /شال|روسری|scarf|کمربند|belt/i, img: '/static/images/fx-p-scarf-cream.jpg' },
+    { match: /سوئیچ|سوییچ|switch/i, img: '/static/images/prod-switch8.jpg' },
+    { match: /روتر|مودم|router|modem|lte/i, img: '/static/images/prod-router4g.jpg' },
+    { match: /رک|rack/i, img: '/static/images/prod-rack.jpg' },
+    { match: /پچ\s*پنل|patch\s*panel/i, img: '/static/images/prod-patchpanel.jpg' },
+    { match: /کابل|پچ\s*کورد|فیبر|کیستون|پسیو|cable|fiber|patch/i, img: '/static/images/prod-cat6.jpg' },
+    { match: /آداپتور|اداپتور|پاور|برق|adapter|power/i, img: '/static/images/prod-adapter.jpg' },
+    { match: /باکس|کم\s*باکس|box/i, img: '/static/images/prod-cambox.jpg' },
+    { match: /چسب|تولز|ابزار/i, img: '/static/images/prod-tape.jpg' },
 ];
 
 /**

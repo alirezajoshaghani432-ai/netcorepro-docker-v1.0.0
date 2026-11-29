@@ -8,9 +8,9 @@ import { isValidRasterImageUrl } from '../utils/torob.js';
 const blog = new Hono();
 function safeCoverImage(cover) {
     const c = String(cover || '').trim();
-    if (!c) return '/static/images/fx-blog-1.jpg';
+    if (!c) return '/static/images/blog1.svg';
     if (/\.svg$/i.test(c.split('?')[0])) return c;
-    return isValidRasterImageUrl(c) ? c : '/static/images/fx-blog-1.jpg';
+    return isValidRasterImageUrl(c) ? c : '/static/images/blog1.svg';
 }
 // Public posts list
 blog.get('/posts', (c) => {

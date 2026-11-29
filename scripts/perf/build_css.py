@@ -226,11 +226,8 @@ def main():
     fa = build_fa_css(v)
     tw = build_tailwind()
     app = open(os.path.join(CSS, 'app.css'), encoding='utf-8').read()
-    # SARV fashion design layer — appended after app.css so it wins the cascade
-    fashion_path = os.path.join(CSS, 'fashion.css')
-    fashion = open(fashion_path, encoding='utf-8').read() if os.path.exists(fashion_path) else ''
 
-    bundle = minify('\n'.join([fonts, fa, tw, app, fashion]))
+    bundle = minify('\n'.join([fonts, fa, tw, app]))
     dest = os.path.join(CSS, 'nc-site.min.css')
     open(dest, 'w', encoding='utf-8').write(bundle)
 

@@ -1,4 +1,4 @@
-/* سِرو — admin panel client runtime
+/* رادیس — admin panel client runtime
  * Loaded on /admin/* pages. Provides: window.toast, window.formatPrice, window.formatDate,
  * auto attaches admin_token to axios, manages sidebar / user info / badges, simple modal helper.
  */
@@ -418,7 +418,7 @@
       '<div class="nc-imgfield" data-imgfield="' + id + '">' +
         '<label class="block text-sm mb-1">' + label + '</label>' +
         '<div class="flex items-center gap-3">' +
-          '<img id="' + id + '-preview" src="' + (value || '/static/images/fx-p-tshirt-white.jpg') + '" alt="preview" class="w-16 h-16 rounded-lg object-cover border bg-white flex-shrink-0" onerror="this.onerror=null;this.src=\'/static/images/fx-p-tshirt-white.jpg\'">' +
+          '<img id="' + id + '-preview" src="' + (value || '/static/images/p1.svg') + '" alt="preview" class="w-16 h-16 rounded-lg object-cover border bg-white flex-shrink-0" onerror="this.onerror=null;this.src=\'/static/images/p1.svg\'">' +
           '<div class="flex-1">' +
             '<input id="' + id + '-url" name="' + name + '" value="' + value.replace(/"/g, '&quot;') + '" placeholder="/static/uploads/... یا دکمه آپلود تصویر را بزنید" class="w-full border rounded-lg px-3 py-2 text-sm mb-2">' +
             '<div class="flex items-center gap-2 flex-wrap">' +
@@ -444,7 +444,7 @@
       if (!fileInput || fileInput._bound) return;
       fileInput._bound = true;
       // live preview when typing URL
-      if (urlInput) urlInput.addEventListener('input', function () { if (preview) preview.src = urlInput.value || '/static/images/fx-p-tshirt-white.jpg'; });
+      if (urlInput) urlInput.addEventListener('input', function () { if (preview) preview.src = urlInput.value || '/static/images/p1.svg'; });
       fileInput.addEventListener('change', async function () {
         var file = fileInput.files && fileInput.files[0];
         if (!file) return;

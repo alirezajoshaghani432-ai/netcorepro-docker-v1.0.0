@@ -1,0 +1,43 @@
+# --- Node ---
+node_modules
+npm-debug.log
+.npm
+
+# --- Build artifacts ---
+.wrangler
+.cache
+
+# --- Local data (volume in production) ---
+data
+uploads
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# --- Logs / PM2 ---
+logs
+*.log
+.pm2
+ecosystem.config.cjs
+
+# --- Editors / OS ---
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# --- Git ---
+.git
+.gitignore
+.github
+
+# --- Tailwind source (CSS از پیش build شده در public/) ---
+tailwind.input.css
+tailwind.config.cjs
+
+# --- Secrets (never bake into the image) ---
+.env
+.env.*
+!.env.example
+

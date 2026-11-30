@@ -1131,7 +1131,7 @@ export function adminCategoriesPage() {
             + Object.keys(__dupNames).map(k => '<li>' + escAdmin(__dupNames[k].join(' ، ')) + '</li>').join('')
             + '</ul></div>'
           : '';
-        document.getElementById('cats-list').innerHTML = __dupBanner + \`<table class="w-full text-sm"><thead class="bg-slate-50 text-xs"><tr><th class="px-3 py-3 text-right">تصویر/آیکون</th><th class="px-3 py-3 text-right">نام</th><th class="px-3 py-3 text-right">Slug</th><th class="px-3 py-3 text-right">محصولات</th><th class="px-3 py-3 text-right">وضعیت</th><th class="px-3 py-3 text-right">عملیات</th></tr></thead><tbody>\${rows.map(c => \`<tr class="border-t\${c.__depth ? ' bg-slate-50/50' : ''}\${__off(c) ? ' opacity-60' : ''}"><td class="px-3 py-2">\${c.image ? '<span class="relative inline-block align-middle" title="' + escAdmin(__dupTitle(c)) + '">' + '<img loading="lazy" src="' + escAdmin(c.image) + '" onerror="this.onerror=null;this.src=\'/static/images/p1.svg\'" class="w-10 h-10 rounded object-cover" style="' + (__isDup(c) ? 'outline:2px solid #dc2626;outline-offset:2px' : '') + '">' + (__isDup(c) ? '<i class="fas fa-triangle-exclamation absolute -top-1 -left-1 text-red-600 text-[10px] bg-white rounded-full leading-none p-[1px]"></i>' : '') + '</span>' : '<i class="fas ' + escAdmin(c.icon || 'fa-folder') + ' text-indigo-600"></i>'}</td><td class="px-3 py-2"><span style="padding-right:\${c.__depth * 22}px">\${c.__depth ? '<i class="fas fa-turn-up fa-rotate-90 text-slate-300 ml-1 text-xs"></i>' : ''}\${escAdmin(c.name)}</span>\${c.__depth ? '<span class="text-[10px] text-slate-400 mr-1">(زیرشاخه ' + escAdmin(c.parent_name || '') + ')</span>' : ''}</td><td class="px-3 py-2 text-xs text-slate-500">\${escAdmin(c.slug)}</td><td class="px-3 py-2">\${c.product_count || 0}</td><td class="px-3 py-2 whitespace-nowrap">\${c.is_active == 0
+        document.getElementById('cats-list').innerHTML = __dupBanner + \`<table class="w-full text-sm"><thead class="bg-slate-50 text-xs"><tr><th class="px-3 py-3 text-right">تصویر/آیکون</th><th class="px-3 py-3 text-right">نام</th><th class="px-3 py-3 text-right">Slug</th><th class="px-3 py-3 text-right">محصولات</th><th class="px-3 py-3 text-right">وضعیت</th><th class="px-3 py-3 text-right">عملیات</th></tr></thead><tbody>\${rows.map(c => \`<tr class="border-t\${c.__depth ? ' bg-slate-50/50' : ''}\${__off(c) ? ' opacity-60' : ''}"><td class="px-3 py-2">\${c.image ? '<span class="relative inline-block align-middle" title="' + escAdmin(__dupTitle(c)) + '">' + '<img loading="lazy" src="' + escAdmin(c.image) + '" onerror="this.onerror=null;this.src=&#39;/static/images/p1.svg&#39;" class="w-10 h-10 rounded object-cover" style="' + (__isDup(c) ? 'outline:2px solid #dc2626;outline-offset:2px' : '') + '">' + (__isDup(c) ? '<i class="fas fa-triangle-exclamation absolute -top-1 -left-1 text-red-600 text-[10px] bg-white rounded-full leading-none p-[1px]"></i>' : '') + '</span>' : '<i class="fas ' + escAdmin(c.icon || 'fa-folder') + ' text-indigo-600"></i>'}</td><td class="px-3 py-2"><span style="padding-right:\${c.__depth * 22}px">\${c.__depth ? '<i class="fas fa-turn-up fa-rotate-90 text-slate-300 ml-1 text-xs"></i>' : ''}\${escAdmin(c.name)}</span>\${c.__depth ? '<span class="text-[10px] text-slate-400 mr-1">(زیرشاخه ' + escAdmin(c.parent_name || '') + ')</span>' : ''}</td><td class="px-3 py-2 text-xs text-slate-500">\${escAdmin(c.slug)}</td><td class="px-3 py-2">\${c.product_count || 0}</td><td class="px-3 py-2 whitespace-nowrap">\${c.is_active == 0
               ? '<button type="button" onclick="toggleCatActive(' + c.id + ', 1)" class="badge badge-blocked cursor-pointer hover:ring-2 hover:ring-rose-300" title="کلیک کنید تا دوباره فعال شود"><i class="fas fa-toggle-off ml-1"></i>غیرفعال</button>'
               : (__off(c)
                 ? '<span class="badge badge-blocked" title="دستهٔ مادر غیرفعال است؛ این زیرشاخه هم در سایت نمایش داده نمی‌شود"><i class="fas fa-eye-slash ml-1"></i>مادر غیرفعال</span>'
@@ -2898,7 +2898,7 @@ export function adminBackupPage() {
                 '<td class="py-2" dir="ltr"><i class="fas fa-file-zipper text-amber-500 ml-1"></i>' + esc(b.name) + '</td>' +
                 '<td>' + fmtSize(b.size) + '</td>' +
                 '<td class="text-xs text-slate-400" dir="ltr">' + esc((b.created_at || '').replace('T', ' ').slice(0, 16)) + '</td>' +
-                '<td><a href="/api/admin/backups/' + encodeURIComponent(b.name) + '/download" class="text-indigo-600 hover:underline text-xs ml-2"><i class="fas fa-download ml-1"></i>دانلود</a>' +
+                '<td><button type="button" class="text-indigo-600 hover:underline text-xs ml-2" onclick="dlBackup(\\'' + esc(b.name) + '\\')"><i class="fas fa-download ml-1"></i>دانلود</button>' +
                 '<button type="button" class="text-rose-600 hover:underline text-xs" onclick="delBackup(\\'' + esc(b.name) + '\\')"><i class="fas fa-trash ml-1"></i>حذف</button></td>' +
               '</tr>').join('') + '</tbody></table>'
             : '<p class="text-sm text-slate-400 py-6 text-center">هنوز پشتیبانی ساخته نشده است.</p>';
@@ -2910,6 +2910,19 @@ export function adminBackupPage() {
           try { await axios.delete('/api/admin/backups/' + encodeURIComponent(name)); toast('حذف شد', 'success'); loadBackups(); }
           catch (e) { toast(e.response?.data?.message || 'خطا', 'error'); }
         });
+      };
+
+      window.dlBackup = async function (name) {
+        try {
+          toast('در حال آماده‌سازی دانلود…', 'info');
+          const r = await axios.get('/api/admin/backups/' + encodeURIComponent(name) + '/download', { responseType: 'blob' });
+          const url = URL.createObjectURL(r.data);
+          const a = document.createElement('a');
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          toast('دانلود شروع شد', 'success');
+        } catch (e) { toast(e.response?.data?.message || 'خطا در دانلود', 'error'); }
       };
 
       document.addEventListener('DOMContentLoaded', function () {

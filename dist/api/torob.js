@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import db from '../db/index.js';
 import { getAllSettings, resolveSiteBaseUrl, requestOriginFromHono } from '../utils/helpers.js';
 import { catVisSql } from '../utils/catvis.js';
-import { computeTorobProductData, findActiveProductBySlug, findInactiveProductBySlug } from '../utils/torob.js';
+import { computeTorobProductData, findActiveProductBySlug, findInactiveProductBySlug, localImageFilePath } from '../utils/torob.js';
 import { adminRequired } from '../middleware/auth.js';
 
 const torobApi = new Hono();
@@ -365,6 +365,7 @@ torobApi.get('/admin/diagnostics', adminRequired, (c) => {
     let readyInStock = 0;
     let outOfStock = 0;
     let missingImageFallbackUsed = 0;
+    let imageFileMissingOnDisk = 0;
     let askPriceCount = 0;
     const issues = [];
 
@@ -378,9 +379,15 @@ torobApi.get('/admin/diagnostics', adminRequired, (c) => {
             askPriceCount++;
             issues.push({ id: r.id, name: r.name, slug: r.slug, type: 'price', msg: Number(r.price) === 0 ? 'استعلام قیمت (در ترب ناموجود رد می‌شود)' : `قیمت زیر ۱٬۰۰۰ تومان (${r.price})` });
         }
+        // 2026-11-30: distinguish «no usable image URL at all» from «URL is sent
+        // but the file is missing on THIS server» (Torob fetches the URL itself).
+        if (r.image && localImageFilePath(String(r.image).trim()) === null && !/^https?:\/\//i.test(String(r.image).trim())) {
+            imageFileMissingOnDisk++;
+            issues.push({ id: r.id, name: r.name, slug: r.slug, type: 'image_disk', msg: `فایل عکس روی این سرور پیدا نشد (${r.image}) — اما آدرس به ترب ارسال می‌شود؛ اگر ترب عکس را نشان نمی‌دهد آدرس واقعا ۴۰۴ می‌دهد` });
+        }
         if (!td.hasOriginalMainImage) {
             missingImageFallbackUsed++;
-            issues.push({ id: r.id, name: r.name, slug: r.slug, type: 'image', msg: `فایل تصویر اصلی یافت نشد (${r.image || 'خالی'}) — تصویر جایگزین معتبر قرار گرفت` });
+            issues.push({ id: r.id, name: r.name, slug: r.slug, type: 'image', msg: `آدرس تصویر اصلی معتبر نیست (${r.image || 'خالی'}) — تصویر جایگزین معتبر قرار گرفت` });
         }
     }
 
@@ -398,6 +405,7 @@ torobApi.get('/admin/diagnostics', adminRequired, (c) => {
             outOfStock,
             askPriceCount,
             missingImageFallbackUsed,
+            imageFileMissingOnDisk,
             sampleProduct: sampleMeta,
             issues: issues.slice(0, 100),
             recentLogs: recentTorobLogs.slice(0, 20),

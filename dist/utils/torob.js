@@ -258,6 +258,26 @@ export function writeUploadedImageBothDirs(fname, buffer) {
 }
 
 /**
+ * Loose raster-URL check (no disk stat): well-formed non-SVG image path/URL.
+ * Second-chance pass for the Torob feed — if the file stat fails on this server
+ * (fresh deploy, bind-mount permissions, different cwd) while the URL itself is
+ * fine, we still send the product's OWN image URL. Torob fetches the URL from
+ * the site anyway, so this prevents the whole feed from collapsing into a
+ * single generic fallback image.
+ */
+export function isRasterUrlLoose(urlOrPath) {
+    const raw = String(urlOrPath || '').trim();
+    if (!raw)
+        return false;
+    const clean = raw.split('?')[0].split('#')[0];
+    if (/\.svg$/i.test(clean))
+        return false;
+    if (/^https?:\/\//i.test(clean))
+        return true;
+    return /^\/(static\/(images|uploads|webfonts)|uploads)\//i.test(clean);
+}
+
+/**
  * Pick the best guaranteed-existing raster image path/URL for a product (and its gallery).
  */
 export function resolveProductImages(product, settings = null) {
@@ -276,21 +296,30 @@ export function resolveProductImages(product, settings = null) {
         }
     }
     if (!valid.length) {
+        // Round 2 (2026-11-30): trust well-formed raster URLs even when the disk
+        // stat fails on this server — a per-product image beats a generic one.
+        for (const c of candidates) {
+            if (isRasterUrlLoose(c) && !valid.includes(c)) {
+                valid.push(c);
+            }
+        }
+    }
+    if (!valid.length) {
         const hint = `${product.name || ''} ${product.category_name || ''} ${product.slug || ''}`;
         const matched = CATEGORY_FALLBACK_IMAGES.find(x => x.match.test(hint));
-        if (matched && isValidRasterImageUrl(matched.img)) {
+        if (matched && (isValidRasterImageUrl(matched.img) || isRasterUrlLoose(matched.img))) {
             valid.push(matched.img);
         }
         else {
             const s = settings || getAllSettings();
-            const ogCfg = s && s.og_image && isValidRasterImageUrl(s.og_image) ? s.og_image : DEFAULT_RASTER_PRODUCT_IMAGE;
+            const ogCfg = s && s.og_image && (isValidRasterImageUrl(s.og_image) || isRasterUrlLoose(s.og_image)) ? s.og_image : DEFAULT_RASTER_PRODUCT_IMAGE;
             valid.push(ogCfg);
         }
     }
     return {
         mainImage: valid[0],
         allValidImages: valid,
-        hasOriginalMainImage: !!(product.image && isValidRasterImageUrl(product.image)),
+        hasOriginalMainImage: !!(product.image && (isValidRasterImageUrl(product.image) || isRasterUrlLoose(product.image))),
     };
 }
 

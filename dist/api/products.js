@@ -6,6 +6,22 @@ import { logActivity, friendlyDbError } from '../utils/helpers.js';
 import { catVisSql, visibleCats } from '../utils/catvis.js';
 import { searchClause } from '../utils/search.js';
 import { findActiveProductBySlug, resolveProductImages, isValidRasterImageUrl } from '../utils/torob.js';
+import { imgEntry, srcsetOf, localImageExists } from '../utils/img.js';
+
+// 2026-12-07 (performance): client-rendered grids (the /products listing) fetch
+// /api/products and used to load FULL-SIZE product images on mobile. Attach the
+// rimg manifest's responsive variants so the card template can emit srcset.
+function attachImageSrcset(it) {
+    try {
+        if (!it || !it.image || !isValidRasterImageUrl(it.image) || !localImageExists(it.image)) return it;
+        const e = imgEntry(it.image);
+        if (!e) return it;
+        it.image_srcset = srcsetOf(e);
+        it.image_sizes = '(max-width:520px) 150px, (max-width:980px) 200px, 240px';
+    }
+    catch (e) { /* srcset is an optimization — never break the API */ }
+    return it;
+}
 const products = new Hono();
 // Collect a category id and all of its descendant ids (nested subcategories)
 export function categoryDescendantIds(rootId) {
@@ -83,7 +99,7 @@ products.get('/', (c) => {
         if (!it.image || !isValidRasterImageUrl(it.image)) {
             it.image = resolveProductImages(it).mainImage;
         }
-        return it;
+        return attachImageSrcset(it);
     });
     const countSql = `SELECT COUNT(*) AS total FROM products p
                     LEFT JOIN categories c ON p.category_id = c.id
@@ -96,7 +112,7 @@ products.get('/featured', (c) => {
         if (!it.image || !isValidRasterImageUrl(it.image)) {
             it.image = resolveProductImages(it).mainImage;
         }
-        return it;
+        return attachImageSrcset(it);
     });
     return c.json({ success: true, data: items, code: 200 });
 });
@@ -241,7 +257,7 @@ products.get('/:slug', (c) => {
     if (!product)
         return c.json({ success: false, message: 'محصول یافت نشد', code: 404 }, 404);
     db.prepare(`UPDATE products SET views = views + 1 WHERE id = ?`).run(product.id);
-    const related = db.prepare(`SELECT p.*, b.name AS brand_name FROM products p LEFT JOIN brands b ON p.brand_id = b.id WHERE p.category_id = ? AND p.id != ? AND p.status = 'active'${catVisSql('p.category_id')} LIMIT 4`).all(product.category_id, product.id);
+    const related = db.prepare(`SELECT p.*, b.name AS brand_name FROM products p LEFT JOIN brands b ON p.brand_id = b.id WHERE p.category_id = ? AND p.id != ? AND p.status = 'active'${catVisSql('p.category_id')} LIMIT 4`).all(product.category_id, product.id).map(attachImageSrcset);
     return c.json({ success: true, data: { product, related }, code: 200 });
 });
 // Admin CRUD

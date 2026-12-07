@@ -53,8 +53,70 @@ function writeLog(phone, event, kind, status, response) {
     } catch (e) { /* logging must never break the request */ }
 }
 
+/**
+ * 2026-12-07: Kavenegar routes /v1/{key}/{method}.json by the KEY's raw format.
+ * Empirically (probed against api.kavenegar.com):
+ *   pure-hex key (even a wrong one)  -> 403 «کد شناسائی معتبر نمی باشد»
+ *   key with dash / space / slash / newline -> 404 «متد نامشخص است»
+ * So «متد نامشخص است» never means our method path is wrong — it means the key
+ * string contains a character that breaks their router (usually a pasted URL,
+ * copy-paste whitespace, or dashes). normalizeApiKey() makes the stored key
+ * safe: strips ALL whitespace, quotes, and extracts the key from a full URL
+ * if the user pasted the whole endpoint line.
+ */
+export function normalizeApiKey(raw) {
+    let key = String(raw || '').trim().replace(/^["']|["']$/g, '');
+    // If the whole endpoint URL was pasted, take the last path segment as the key.
+    if (/kavenegar\.com/i.test(key)) {
+        const parts = key.split('/').filter(Boolean);
+        if (parts.length) key = parts[parts.length - 1];
+    }
+    // Copy-paste killers: any whitespace anywhere inside the key.
+    key = key.replace(/\s+/g, '');
+    return key;
+}
+
+/** Kavenegar keys are pure hex. Anything else will 404 with «متد نامشخص است». */
+export function apiKeyFormatCheck(key) {
+    const k = normalizeApiKey(key);
+    if (!k) return { ok: false, set: false, problem: 'کلید ذخیره نشده است' };
+    if (/\s/i.test(String(key || '')))
+        return { ok: false, set: true, length: k.length, problem: `کلید شامل فاصله/سطر جدید بود (پاک شد) — ${k.length} کاراکتر باقی ماند` };
+    if (!/^[0-9a-fA-F]+$/.test(k))
+        return { ok: false, set: true, length: k.length, problem: 'کلید فقط باید حروف و اعداد باشد (هگز) — کاراکتر بیگانه مثل خط تیره یا «...» دارد' };
+    if (k.length < 32 || k.length > 64)
+        return { ok: false, set: true, length: k.length, problem: `طول کلید (${k.length} کاراکتر) با کلیدهای کاوه‌نگار (معمولا ۴۸ کاراکتر) هم‌خوان نیست` };
+    return { ok: true, set: true, length: k.length, problem: '' };
+}
+
+/** Safe status of the stored key for the admin panel — NEVER returns the key itself. */
+export function storedKeyStatus() {
+    return apiKeyFormatCheck(getSetting('sms_api_key', ''));
+}
+
+// Human-readable hints for Kavenegar's return.status values (their real API errors).
+const KAVENEGAR_HINTS = {
+    400: 'درخواست نامعتبر — پارامترها را بررسی کنید',
+    401: 'احراز هویت نشد',
+    403: 'کلید ناشناخته است — کلید هگز معتبر نیست یا حساب متفاوتی است',
+    404: '«متد نامشخص است» از کاوه‌نگار یعنی کلید داخل آدرس کاراکتر غیرمجاز (فاصله/خط تیره/کل URL) دارد، نه اینکه متد اشتباه باشد',
+    418: 'کلید API نامعتبر است',
+    422: 'پارامترهای ورودی نامعتبر (مثلا شماره گیرنده یا قالب)',
+    426: 'حساب غیرفعال است',
+    428: 'اعتبار حساب کافی نیست',
+    429: 'محدودیت نرخ ارسال — کمی بعد دوباره تلاش کنید',
+    431: 'حساب غیرفعال است — از پنل کاوه‌نگار فعال کنید',
+    451: 'حساب نیازمند فعال‌سازی مجدد است'
+};
+
+function sanitizeKeyText(text, key) {
+    const t = String(text || '');
+    return key ? t.split(key).join('***') : t;
+}
+
 async function callKavenegar(path, params) {
-    const key = String(getSetting('sms_api_key', '')).trim();
+    const rawKey = String(getSetting('sms_api_key', ''));
+    const key = normalizeApiKey(rawKey);
     const body = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') body.append(k, String(v)); });
     const ctrl = new AbortController();
@@ -69,10 +131,16 @@ async function callKavenegar(path, params) {
         let json = null;
         try { json = await res.json(); } catch (e) { /* non-JSON answer */ }
         const status = json && json.return ? json.return.status : res.status;
-        const message = json && json.return ? json.return.message : `HTTP ${res.status}`;
-        return { ok: status === 200, status, message, entries: json ? json.entries : null };
+        const message = sanitizeKeyText(json && json.return ? json.return.message : `HTTP ${res.status}`, key);
+        const hint = KAVENEGAR_HINTS[status] || '';
+        // Full real response for the SMS report (rule: show the exact API answer).
+        const detail = json && json.return
+            ? `[کاوه‌نگار HTTP ${res.status} | کد ${status}] ${message}${hint ? ' — ' + hint : ''}`
+            : `[HTTP ${res.status}] ${message}`;
+        return { ok: status === 200, status, httpStatus: res.status, message, hint, detail, entries: json ? json.entries : null };
     } catch (e) {
-        return { ok: false, status: 0, message: e && e.name === 'AbortError' ? 'timeout' : (e && e.message) || 'network error' };
+        const message = e && e.name === 'AbortError' ? 'timeout' : sanitizeKeyText((e && e.message) || 'network error', key);
+        return { ok: false, status: 0, httpStatus: 0, message, hint: 'اتصال به api.kavenegar.com برقرار نشد', detail: `[شبکه] ${message}`, entries: null };
     } finally {
         clearTimeout(timer);
     }
@@ -84,7 +152,7 @@ export async function sendText(phone, message, event = 'custom') {
     if (!smsEnabled()) { writeLog(receptor, event, 'text', 'skipped', 'sms disabled'); return { ok: false, skipped: true, message: 'سرویس پیامک غیرفعال است' }; }
     const sender = String(getSetting('sms_sender', '')).trim();
     const r = await callKavenegar('sms/send', { receptor, sender, message });
-    writeLog(receptor, event, 'text', r.ok ? 'sent' : 'failed', r.message);
+    writeLog(receptor, event, 'text', r.ok ? 'sent' : 'failed', r.detail || r.message);
     return r;
 }
 
@@ -95,7 +163,7 @@ export async function sendTemplate(phone, template, tokens, event = 'custom') {
     const p = { receptor, template };
     ['token', 'token2', 'token3'].forEach((k, i) => { if (tokens && tokens[i] !== undefined && tokens[i] !== '') p[k] = cleanToken(tokens[i]); });
     const r = await callKavenegar('verify/lookup', p);
-    writeLog(receptor, event, 'template', r.ok ? 'sent' : 'failed', r.message);
+    writeLog(receptor, event, 'template', r.ok ? 'sent' : 'failed', r.detail || r.message);
     return r;
 }
 

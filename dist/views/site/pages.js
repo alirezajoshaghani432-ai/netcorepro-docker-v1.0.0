@@ -753,7 +753,7 @@ export function productsPage(query, reqOrigin = '') {
         return \`<div class="nc-prod">
           \${pct > 0 ? '<span class="nc-prod-badge">' + formatPrice(pct) + '٪</span>' : ''}
           <a href="/product/\${ncpEsc(p.slug)}" class="nc-prod-img">
-            <img loading="lazy" decoding="async" src="\${ncpEsc(p.image || '/static/images/p1.svg')}" alt="\${ncpEsc(p.name)}" onerror="this.onerror=null;this.src='/static/images/p1.svg'">
+            <img loading="lazy" decoding="async" src="\${ncpEsc(p.image || '/static/images/p1.svg')}"\${p.image_srcset ? ' srcset="' + ncpEsc(p.image_srcset) + '" sizes="' + ncpEsc(p.image_sizes || '(max-width:520px) 150px, (max-width:980px) 200px, 240px') + '"' : ''} alt="\${ncpEsc(p.name)}" onerror="this.onerror=null;this.removeAttribute('srcset');this.removeAttribute('sizes');this.src='/static/images/p1.svg'">
           </a>
           <div class="nc-prod-body">
             <div class="nc-prod-brand">\${ncpEsc(p.brand_name || '\u00a0')}</div>
@@ -2408,7 +2408,7 @@ export function homeLandingPage(slug, reqOrigin = '') {
     <section class="nc-container">
       <div class="nc-section-head"><h2><i class="fas fa-tags ml-2"></i>برندهای این بخش</h2></div>
       <div class="nc-brand-row">
-        ${brands.map(b => `<a href="/products?brand=${esc(b.slug)}" class="nc-brand-card" title="${esc(b.name)}">${b.logo ? `<img loading="lazy" src="${esc(b.logo)}" alt="${esc(b.name)}">` : `<span>${esc(b.name)}</span>`}</a>`).join('')}
+        ${brands.map(b => `<a href="/products?brand=${esc(b.slug)}" class="nc-brand-card" title="${esc(b.name)}">${b.logo ? ncImg(b.logo, { alt: b.name, sizes: '160px', ratio: false }) : `<span>${esc(b.name)}</span>`}</a>`).join('')}
       </div>
     </section>` : ''}
     <script>

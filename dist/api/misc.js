@@ -8,7 +8,7 @@ const __PROJ_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 import db from '../db/index.js';
 import { adminRequired } from '../middleware/auth.js';
 import { getAllSettings, setSetting, logActivity, friendlyDbError } from '../utils/helpers.js';
-import { sendText, sendTemplate, accountInfo, smsEnabled, SMS_MASK, notifyContactMessage, getSmsEvents, updateSmsEvent, getSmsEvent, fireSmsEvent, EVENT_VARS } from '../utils/sms.js';
+import { sendText, sendTemplate, accountInfo, smsEnabled, SMS_MASK, notifyContactMessage, getSmsEvents, updateSmsEvent, getSmsEvent, fireSmsEvent, EVENT_VARS, normalizeApiKey, apiKeyFormatCheck, storedKeyStatus } from '../utils/sms.js';
 import { listBackups, createBackup, deleteBackup, backupFilePath } from '../utils/backup.js';
 import { generateVariantsFor } from '../utils/imggen.js';
 import { saveUploadedImageHybrid, readUploadedImageFromDb } from '../utils/torob.js';
@@ -115,13 +115,22 @@ misc.put('/admin/settings', adminRequired, async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body || typeof body !== 'object')
         return c.json({ success: false, message: 'داده نامعتبر', code: 400 }, 400);
+    let keyWarning = '';
     Object.entries(body).forEach(([k, v]) => {
         // the masked placeholder means "unchanged"
         if (k === 'sms_api_key' && String(v ?? '').trim() === SMS_MASK) return;
+        if (k === 'sms_api_key' && String(v ?? '').trim() !== '') {
+            // 2026-12-07: normalize the pasted key (URL / whitespace / quotes) and warn on bad format.
+            const norm = normalizeApiKey(String(v));
+            setSetting('sms_api_key', norm);
+            const chk = apiKeyFormatCheck(norm);
+            if (!chk.ok && chk.problem) keyWarning = ' — هشدار: ' + chk.problem;
+            return;
+        }
         setSetting(k, String(v ?? '').trim() === '' ? '' : String(v));
     });
     logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'settings', details: { keys: Object.keys(body) } });
-    return c.json({ success: true, message: 'تنظیمات ذخیره شد', code: 200 });
+    return c.json({ success: true, message: 'تنظیمات ذخیره شد' + keyWarning, code: 200 });
 });
 // === Admin: SMS service (Kavenegar) ===
 misc.post('/admin/sms/test', adminRequired, async (c) => {
@@ -131,14 +140,27 @@ misc.post('/admin/sms/test', adminRequired, async (c) => {
         return c.json({ success: false, message: 'شماره موبایل معتبر نیست (مثال: 09123456789)', code: 400 }, 400);
     if (!smsEnabled())
         return c.json({ success: false, message: 'ابتدا سرویس پیامک را «فعال» و کلید API را ذخیره کنید', code: 400 }, 400);
+    // 2026-12-07: pre-flight key format check — a dash/space in the key makes
+    // Kavenegar answer 404 «متد نامشخص است»; catch it BEFORE the request.
+    const chk = storedKeyStatus();
+    if (!chk.ok)
+        return c.json({ success: false, message: 'کلید API فرمت معتبر ندارد: ' + chk.problem + ' — لطفاً کلید را از پنل کاوه‌نگار دوباره کپی کنید (کلید فقط حروف/اعداد است، بدون فاصله و خط تیره)', code: 400 }, 400);
     const r = await sendText(phone, 'پیامک آزمایشی از پنل مدیریت - اتصال سرویس پیامک برقرار است.', 'test');
-    return c.json({ success: r.ok, message: r.ok ? 'پیامک آزمایشی ارسال شد' : ('ارسال ناموفق: ' + (r.message || 'خطای نامشخص')), code: r.ok ? 200 : 502 }, r.ok ? 200 : 502);
+    if (r.ok) return c.json({ success: true, message: 'پیامک آزمایشی ارسال شد', code: 200 });
+    const detail = r.detail || r.message || 'خطای نامشخص';
+    const hint = r.hint ? ' (' + r.hint + ')' : '';
+    return c.json({ success: false, message: 'ارسال ناموفق: ' + detail + hint, code: 502 }, 502);
 });
 misc.get('/admin/sms/credit', adminRequired, async (c) => {
     const r = await accountInfo();
-    if (!r.ok) return c.json({ success: false, message: 'دریافت اعتبار ناموفق: ' + (r.message || ''), code: 502 }, 502);
+    if (!r.ok) return c.json({ success: false, message: 'دریافت اعتبار ناموفق: ' + ((r.detail || r.message) || '') + (r.hint ? ' (' + r.hint + ')' : ''), code: 502 }, 502);
     const e = r.entries || {};
     return c.json({ success: true, data: { remaincredit: e.remaincredit, type: e.type, expiredate: e.expiredate }, code: 200 });
+});
+// 2026-12-07: safe key diagnostics for the panel — never returns the key itself.
+misc.get('/admin/sms/key-status', adminRequired, (c) => {
+    const chk = storedKeyStatus();
+    return c.json({ success: true, data: { set: chk.set, ok: chk.ok, length: chk.length || 0, problem: chk.problem || '' }, code: 200 });
 });
 misc.get('/admin/sms/logs', adminRequired, (c) => {
     const limit = Math.min(parseInt(c.req.query('limit') || '50', 10) || 50, 200);
@@ -210,8 +232,12 @@ misc.put('/admin/sms/connection', adminRequired, async (c) => {
     }
     // API key: only overwrite when a new (unmasked) value is provided.
     if (body.sms_api_key !== undefined && String(body.sms_api_key).trim() && !String(body.sms_api_key).includes('••')) {
-        setSetting('sms_api_key', String(body.sms_api_key).trim());
+        // 2026-12-07: normalize the pasted key (URL / whitespace / quotes) before storing.
+        const normKey = normalizeApiKey(String(body.sms_api_key));
+        setSetting('sms_api_key', normKey);
         keys.push('sms_api_key');
+        const chkKey = apiKeyFormatCheck(normKey);
+        if (!chkKey.ok && chkKey.problem) return c.json({ success: true, message: 'تنظیمات اتصال ذخیره شد — هشدار: ' + chkKey.problem + ' (کلید باید فقط حروف/اعداد بدون فاصله و خط تیره باشد)', code: 200 });
     }
     if (keys.length) logActivity({ user_id: user.id, user_name: user.full_name, action: 'update', entity_type: 'settings', details: { keys } });
     return c.json({ success: true, message: 'تنظیمات اتصال ذخیره شد', code: 200 });

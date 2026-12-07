@@ -2685,7 +2685,8 @@ export function adminSmsPage() {
         <label class="block"><span class="text-sm text-slate-600">سرویس پیامک</span>
           <select id="sms-enabled" class="border rounded-lg px-3 py-2 text-sm w-full mt-1"><option value="فعال">فعال</option><option value="غیرفعال">غیرفعال</option></select></label>
         <label class="block"><span class="text-sm text-slate-600">کلید API کاوه‌نگار</span>
-          <input id="sms-api-key" type="text" dir="ltr" placeholder="${'••••'} (در حال حاضر ذخیره شده — خالی بگذارید تا تغییر نکند)" class="border rounded-lg px-3 py-2 text-sm w-full mt-1"></label>
+          <input id="sms-api-key" type="text" dir="ltr" placeholder="${'••••'} (در حال حاضر ذخیره شده — خالی بگذارید تا تغییر نکند)" class="border rounded-lg px-3 py-2 text-sm w-full mt-1">
+          <div id="sms-key-status" class="text-xs mt-1 hidden"></div></label>
         <label class="block"><span class="text-sm text-slate-600">شماره خط ارسال‌کننده (پیام‌های متنی)</span>
           <input id="sms-sender" dir="ltr" placeholder="مثلاً 10008663" class="border rounded-lg px-3 py-2 text-sm w-full mt-1"></label>
         <label class="block"><span class="text-sm text-slate-600">موبایل مدیر فروشگاه (گیرنده رویدادهای مدیریتی)</span>
@@ -2733,6 +2734,15 @@ export function adminSmsPage() {
           document.getElementById('sms-admin-phone').value = conn.sms_admin_phone || '';
           const keyInput = document.getElementById('sms-api-key');
           keyInput.placeholder = conn.has_api_key ? '•••• (کلید ذخیره شده — خالی بگذارید تا تغییر نکند)' : 'API Key';
+          // 2026-12-07: key format chip — catches dash/space/URL-in-key BEFORE hitting Kavenegar.
+          try {
+            const ks = await axios.get('/api/admin/sms/key-status');
+            const d = ks.data.data, chip = document.getElementById('sms-key-status');
+            chip.classList.remove('hidden');
+            if (!d.set) { chip.textContent = 'کلید ذخیره نشده است'; chip.className = 'text-xs mt-1 text-slate-400'; }
+            else if (d.ok) { chip.textContent = 'کلید ذخیره شده: فرمت معتبر ✓ (' + d.length + ' کاراکتر)'; chip.className = 'text-xs mt-1 text-emerald-600'; }
+            else { chip.textContent = 'کلید ذخیره شده ولی فرمت مشکوک است: ' + d.problem; chip.className = 'text-xs mt-1 text-rose-600'; }
+          } catch (e) { /* chip is best-effort */ }
         } catch (e) { toast(e.response?.data?.message || 'خطا در دریافت تنظیمات', 'error'); }
       }
 
@@ -2746,9 +2756,9 @@ export function adminSmsPage() {
           const key = document.getElementById('sms-api-key').value.trim();
           if (key) payload.sms_api_key = key;
           try {
-            await axios.put('/api/admin/sms/connection', payload);
+            const rr = await axios.put('/api/admin/sms/connection', payload);
             document.getElementById('sms-api-key').value = '';
-            toast('تنظیمات اتصال ذخیره شد', 'success');
+            toast(rr.data?.message || 'تنظیمات اتصال ذخیره شد', 'success');
             loadConn();
           } catch (e) { toast(e.response?.data?.message || 'خطا در ذخیره', 'error'); }
         });
